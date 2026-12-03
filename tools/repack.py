@@ -197,6 +197,9 @@ JOBS = [
       'S43 승리의 여신/xbg006_승리의 여신 A.N.M.I_xbg006_1phase_var.glb',
       'S43 승리의 여신/xbg006_승리의 여신 A.N.M.I_xbg006_1phase_cinefrag_appearance_var.glb',
       'S43 승리의 여신/xbg006_승리의 여신 A.N.M.I_xbg006_2phase_appearance_a_neck_var.glb'], 'xbg006_anmi'),
+    # 노스텔지어 D.M.T.R.(시즌 44, full_xba004_dmtr). 2026-12-03 추출본. 단일 페이즈, 부속 파일 없음.
+    #   동작 18 · 카메라 2(등장 · 사망). 날개 파괴 파츠 셋(parts_col_800~802 -> wings_Destruction_skin_01~03).
+    ('S44 노스텔지어/xba004_노스텔지어 D.M.T.R.glb', 'xba004'),
 ]
 
 # 합치기 전에 이름을 갈아 둘 것. { 원본 상대경로: { 옛 이름: 새 이름 } }

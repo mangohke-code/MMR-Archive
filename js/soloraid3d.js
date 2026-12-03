@@ -306,6 +306,9 @@ const MESH_RENAME = [
   // _2 · _3 으로 갈려 한 파츠가 여러 줄로 나왔다. 꼬리표를 떼고 한 메쉬의 프리미티브는 한 파츠로 묶는다.
   // 그래야 PART_LABELS 의 이름표(지지용 모듈 · 위협용 외장)가 걸린다.
   { boss: /^xbg006/i, re: /^(xbg006_(?:.+_skin|wing_frag|fragment|core_frag))(_\d+)?$/i, bySuffix: {}, merge: true },
+  // 노스텔지어 - 몸은 재질별 프리미티브 둘(_2 · _3)로 갈린다. 날개 파괴 메쉬는 오브젝트가 여섯(01~06)인데
+  // 04~06 은 01~03 과 메쉬 · 뼈가 같은 겹친 사본이라(메쉬 이름도 01~03) 같은 이름끼리 한 파츠로 묶는다.
+  { boss: /^xba004/i, re: /^(xba004_(?:body_skin|wings_skin|wings_Destruction_skin_0[1-3]))(_\d+)?$/i, bySuffix: {}, merge: true },
   // 사치스러운 거미 - 노드와 메쉬가 같은 이름을 나눠 가져서 메쉬 쪽에 _1 이 붙는다.
   // 이름이 겹치는 메쉬는 없으니 꼬리표만 뗀다.
   { boss: /^bbg001/i, re: /^(bbg001_(?:body|legs_01|weapon_01))(_\d+)?$/i, bySuffix: {} },
