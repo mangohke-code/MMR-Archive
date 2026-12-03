@@ -2525,10 +2525,17 @@ const isCameraClockClip = (bossKey, name) =>
 //   Spine mbg004_appearance. 바깥 타임라인 FixedLength 10.3667초에서 끝난다(안쪽 모델 타임라인 12.75초도 거기서 멈춤).
 //   효과 GPU 기록 · 드로우 순서(동률은 프레임 디버거 실측) · Spine 적용 시각은 tools/build_bossfx.py 가 카메라 공간으로 묶었다.
 //   뒤는 검정(기준 화면과 같음 - 게임에선 전투 맵이 보이는데 뷰어에는 맵이 없다). 카메라 클립은 6.1초 이후 끝 자세 그대로(Hold).
+//   노스텔지어 등장(xba004_appearance, 2026-12-03 실측): 바깥 타임라인 FixedLength 7.2522초. 0~3.6초는 Spine 구간(고정 카메라,
+//   모델 안 보임 - 효과 캔버스가 검정으로 덮는다). 모델 · 카메라 클립은 바깥 3.6022초부터라(lead) 카메라 클립을 그만큼 뒤로 밀어
+//   시계로 쓴다. 그 뒤로는 3D 화면을 효과 캔버스 바탕에 깔고(bg) 효과를 위에 그린다 - 효과는 전부 모델 다음에 그려진다(드로우 순서 실측).
 const CLIP_FX_OVERLAYS = [
   { boss: /^mbg004/i, re: /^mbg004_empty$/i, end: 10.3666667, code: { mbg004: 'mbg004', mbg004_anmi: 'mbg004_anmi' } },
+  { boss: /^xba004/i, re: /^xba004_appearance$/i, end: 7.252237, lead: 3.6022, bg: true, depthBone: /^xba004_head_01$/,
+    code: { xba004: 'xba004_dmtr' } },
 ];
+const isFxLeadClip = (rule, name) => !!(rule && rule.lead && rule.re.test(name || ''));
 const BOSS_FX_BASE = 'img/boss-fx/';
+const fxKeepClear = new THREE.Color();
 
 const APPEARANCE_CLIPS = [
   // 모더니아 등장 - 위 CAMERA_CLOCK_CLIPS 참고
@@ -3347,11 +3354,42 @@ window.loadSoloRaidModel3D = function loadSoloRaidModel3D(container, modelUrl, o
     if (fxRule && fxCode) {
       (gltf.animations || []).forEach(c => {
         const pair = fxRule.re.test(c.name || '') && camPairs.byModel.get(c.name);
+        // 앞 구간(lead)이 있으면 카메라 키를 그만큼 뒤로 민다 - 그 사이는 첫 키 자세.
+        // 시각 배열은 복사해서 민다 - 같은 키 시각을 쓰는 모델 트랙과 배열을 나눠 쓴다(로더가 같은 accessor 를 한 배열로 준다)
+        if (pair && pair.clip && fxRule.lead && !pair.clip.userData_fxLead) {
+          pair.clip.tracks.forEach(tr => { tr.times = Float32Array.from(tr.times); tr.shift(fxRule.lead); });
+          pair.clip.userData_fxLead = true;
+        }
         if (pair && pair.clip && pair.clip.duration < fxRule.end) pair.clip.duration = fxRule.end;
       });
     }
     // 카메라 클립이 붙은 모델 클립을 재생하는 동안 참이 된다
     let cinematic = null;
+    // 효과를 모델 앞뒤로 가를 깊이(효과 데이터 카메라 공간 = 게임 단위). 모델 몸 뼈(fxRule.depthBone)의 연출 카메라 앞 거리를
+    // gltf 공간에서 재고, 게임 월드로 옮길 때 곱하는 부모 배율(노드 extras.prefabSpace.parentWorld)을 곱한다.
+    const fxDepthBone = fxRule && fxRule.depthBone ? (() => {
+      let hit = null;
+      gltf.scene.traverse(o => { if (!hit && fxRule.depthBone.test(o.name || '')) hit = o; });
+      return hit;
+    })() : null;
+    const fxParentScale = (() => {
+      let k = 1;
+      gltf.scene.traverse(o => {
+        const pw = o.userData && o.userData.prefabSpace && o.userData.prefabSpace.parentWorld;
+        if (k === 1 && Array.isArray(pw)) k = Math.hypot(pw[0], pw[1], pw[2]) || 1;
+      });
+      return k;
+    })();
+    const fxV1 = new THREE.Vector3(), fxV2 = new THREE.Vector3(), fxV3 = new THREE.Vector3(), fxM = new THREE.Matrix4();
+    function fxModelDepth() {
+      if (!fxDepthBone || !cinematic || !cinematic.node) return undefined;
+      fxM.copy(gltf.scene.matrixWorld).invert();
+      fxV1.setFromMatrixPosition(fxDepthBone.matrixWorld).applyMatrix4(fxM);
+      fxV2.setFromMatrixPosition(cinematic.node.matrixWorld).applyMatrix4(fxM);
+      // 카메라 앞 방향(-Z)도 gltf 공간으로
+      fxV3.set(0, 0, -1).transformDirection(cinematic.node.matrixWorld).transformDirection(fxM).normalize();
+      return fxV1.sub(fxV2).dot(fxV3) * fxParentScale;
+    }
     const focusOverride = focusOverrideFor(bossKey);
     // 기준 메쉬는 페이즈에 따라 다시 고른다. 한 파일에 페이즈가 둘 다 들어 있으면
     // "본이 가장 많은 메쉬" 가 다른 페이즈 것일 수 있다 - 애니힐리오를 합친 뒤
@@ -4693,6 +4731,8 @@ function noFollowClip(bossKey, name) {
           ? cex.timelineStart - cex.pairedClipTimelineStart : 0;
         // 카메라를 시계로 쓸 연출(CAMERA_CLOCK_CLIPS) - 시차를 아주 작은 음수로 두면 camIsClock 이 선다
         if (tlOff >= 0 && isCameraClockClip(bossKey, clip.name)) tlOff = -1e-6;
+        // 앞 구간이 있는 효과 연출(CLIP_FX_OVERLAYS lead) - 모델은 카메라(바깥 타임라인) 시각에서 lead 를 뺀 시각
+        if (fxCode && isFxLeadClip(fxRule, clip.name)) tlOff = -fxRule.lead;
         // 메쉬별 활성 구간(타임라인 기준). 연출 내내 켜져 있는 항목은 버린다.
         // 카메라가 여럿인 연출은 카메라 하나의 슬롯이 아니라 모델 동작 전체가 연출이다 —
         // 지즈 변신의 1페 몸(0~5.53초)이 첫 카메라 슬롯(3.317초)을 덮는다고 버려지면 안 된다.
@@ -4953,7 +4993,9 @@ function noFollowClip(bossKey, name) {
         const playDur = c => {
           const pair = camPairs.byModel.get(c.name);
           if (!pair || !pair.node || !pair.node.userData) return c.duration;
-          if (isCameraClockClip(bossKey, c.name)) return (pair.clip && pair.clip.duration) || c.duration;
+          if (isCameraClockClip(bossKey, c.name) || (fxCode && isFxLeadClip(fxRule, c.name))) {
+            return (pair.clip && pair.clip.duration) || c.duration;
+          }
           const u = pair.node.userData;
           if (typeof u.timelineStart !== 'number'
             || typeof u.pairedClipTimelineStart !== 'number') return c.duration;
@@ -5483,12 +5525,24 @@ function noFollowClip(bossKey, name) {
       if (lazy && state.paused && !moved && performance.now() - lastRedrawRequest > REDRAW_AFTER_INPUT_MS) {
         return;
       }
-      if (composer) composer.render();
+      // 3D 화면을 효과 바탕으로 까는 구간(CLIP_FX_OVERLAYS bg)은 기준 화면처럼 뒤를 검정으로, 격자는 끄고 그린다
+      const inClip = !!(fxCode && cinematic && camIsClock() && currentAction && fxRule.re.test(currentAction.getClip().name || ''));
+      const fxBg = inClip && fxRule.bg && cinematic.action.time >= (fxRule.lead || 0) && cinematic.action.time < fxRule.end;
+      // 효과 렌더러가 알파로 덮을 수 있게 투명 바탕으로, 후처리(블룸) 없이 그린다 - 블룸 사슬을 타면 알파가 사라진다.
+      // 기준 화면도 후처리 없음이다
+      if (fxBg) {
+        const keepBg = scene.background, keepGrid = gridHelper.visible, keepAlpha = renderer.getClearAlpha();
+        renderer.getClearColor(fxKeepClear);
+        scene.background = null; gridHelper.visible = false;
+        renderer.setClearColor(0x000000, 0);
+        renderer.render(scene, camera);
+        scene.background = keepBg; gridHelper.visible = keepGrid;
+        renderer.setClearColor(fxKeepClear, keepAlpha);
+      } else if (composer) composer.render();
       else renderer.render(scene, camera);
       state.drawn = (state.drawn || 0) + 1;   // 프레임 표시용(animate 가 1초마다 센다)
       if (fxCode && window.createSkillcut) {
         // 그 연출을 트는 동안 타임라인 시각으로 그리고, 아니면 숨긴다. 데이터 · 그림은 그 연출을 처음 틀 때 받는다
-        const inClip = cinematic && camIsClock() && currentAction && fxRule.re.test(currentAction.getClip().name || '');
         if (inClip && !state.fxPlayer) {
           state.fxPlayer = window.createSkillcut({
             embedded: true, base: c => BOSS_FX_BASE + c + '/skillcut/', el: BOSS_FX_BASE + 'el/',
@@ -5497,7 +5551,9 @@ function noFollowClip(bossKey, name) {
         }
         if (state.fxPlayer) {
           const t = inClip ? cinematic.action.time : -1;
-          state.fxPlayer.renderAt(Math.max(0, t), inClip && t < fxRule.end);
+          // 모델 구간에는 방금 그린 3D 화면을 바탕으로 깐다(같은 프레임 안이라 캔버스 내용이 남아 있다)
+          const bg = fxBg ? { src: renderer.domElement, z: fxModelDepth() } : null;
+          state.fxPlayer.renderAt(Math.max(0, t), inClip && t < fxRule.end, bg);
         }
       }
       syncBar();
