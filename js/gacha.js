@@ -14,7 +14,7 @@
   const NIKKE_DIR = '%USERPROFILE%\\AppData\\LocalLow\\com_proximabeta\\NIKKE';
   const MAX_FILE = 200 * 1024 * 1024;
   const MAX_UNZIP = 512 * 1024 * 1024;   // 압축을 푼 trigger.txt 상한(작은 파일이 수 GB 로 부풀어 탭이 멈추는 것을 막음)
-  const NAMES_URL = 'data/gacha-names.json?v=2';
+  const NAMES_URL = 'data/gacha-names.json?v=3';
   const STORE_KEY = 'mmr-gacha-data';
   const TICKS_EPOCH = 621355968000000000n;   // 0001-01-01 -> 1970-01-01 (.NET 틱)
   const BATCH_TICKS = 10000000n;             // 1초
