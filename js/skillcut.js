@@ -283,6 +283,9 @@ function createSkillcut(cfg = {}) {
     c.depthMask(true);
     c.clearDepth(1);
     c.clear(c.COLOR_BUFFER_BIT | c.DEPTH_BUFFER_BIT);
+    // 바탕 그림: 깊이 기준(z)이 없으면 맨 먼저 불투명하게, 있으면 그보다 먼 요소를 먼저 그리고 그 위에 투명 바탕(모델)을 덮는다
+    const split = bgSrc && typeof bgSrc.z === 'number';
+    if (bgSrc && !split) drawBg(g, bgSrc.src, cw, ch, false);
 
     const a = cfg.embedded ? W / H : skillcutAspect();   // 붙인 컨테이너(3D 뷰어)는 그 화면비 그대로(게임 카메라는 세로 화각 고정)
     // 엔진이 실제로 실행한 드로우 순서(GPU 원자 카운터로 기록). 불투명 패스(blend_3d)가 먼저, 그다음 투명 패스.
@@ -290,10 +293,23 @@ function createSkillcut(cfg = {}) {
     const li = L ? lapIndex() : 0;
     const row = L ? holdIn(pick(data.orderLoops, data.orderLoop, li) || [], T, true) : hold(data.order, T);
     const r = g.renderer, cam = r.camera;
-    for (const ref of (row ? row[1] : [])) {
+    const refs = row ? row[1] : [];
+    // 요소 프레임의 카메라 공간 평균 깊이(한 번만 잰다)
+    const depthOfFrame = fr => {
+      if (fr.zm === undefined) {
+        let sum = 0, k = 0;
+        for (let i = 2; i < fr.P.length; i += 3) { sum += fr.P[i]; k++; }
+        fr.zm = k ? sum / k : 0;
+      }
+      return fr.zm;
+    };
+    // pass: 0 = 전부, 1 = 깊이 기준보다 먼 요소 · Spine, 2 = 가까운 요소
+    const runPass = pass => { for (const ref of refs) drawRef(ref, pass); };
+    const drawRef = (ref, pass) => {
       if (ref[0] === 1) {
+        if (pass === 2) return;
         const o = g.skels[ref[1]];
-        if (!o || !activeAt(L ? pick(o.sp.activeLoops, o.sp.activeLoop, li) || [] : o.sp.active, T)) continue;
+        if (!o || !activeAt(L ? pick(o.sp.activeLoops, o.sp.activeLoop, li) || [] : o.sp.active, T)) return;
         poseSpine(o, T, L, li);
         // Spine 셰이더(Skeleton Alpha Dither): ZWrite Off · ZTest LessEqual. 뼈대가 월드 z 한 평면이라 그 깊이로 검사한다
         c.enable(c.DEPTH_TEST);
@@ -330,13 +346,23 @@ function createSkillcut(cfg = {}) {
         c.disable(c.DEPTH_TEST);
       } else {
         const e = data.elements[ref[1]], dr = e && e.draws[ref[2]];
-        if (!dr || !activeAt(L ? pick(e.activeLoops, e.activeLoop, li) || [] : e.active, T)) continue;
-        if (charOnly && e.layer !== 4) continue;
-        if (!showLight && LIGHT_SHADERS.has(dr.m.sh)) continue;
+        if (!dr || !activeAt(L ? pick(e.activeLoops, e.activeLoop, li) || [] : e.active, T)) return;
+        if (charOnly && e.layer !== 4) return;
+        if (!showLight && LIGHT_SHADERS.has(dr.m.sh)) return;
         const fr = L ? holdIn(pick(dr.lapRows, dr.lrows, li) || [], T, true) : hold(dr.rows, T);
-        if (fr && fr[1]) drawElement({ e, dr, fr: fr[1] }, a);
+        if (!fr || !fr[1]) return;
+        if (pass) {
+          const far = !!fr[1].P && depthOfFrame(fr[1]) > bgSrc.z;
+          if ((pass === 1) !== far) return;
+        }
+        drawElement({ e, dr, fr: fr[1] }, a);
       }
-    }
+    };
+    if (split) {
+      runPass(1);
+      drawBg(g, bgSrc.src, cw, ch, true);
+      runPass(2);
+    } else runPass(0);
     if (hdr) blitHdr(g, hdr, cw, ch);
   }
 
@@ -400,6 +426,57 @@ function createSkillcut(cfg = {}) {
     c.vertexAttribPointer(t.aP, 2, c.FLOAT, false, 0, 0);
     c.drawArrays(c.TRIANGLES, 0, 3);
     c.disableVertexAttribArray(t.aP);
+    c.bindTexture(c.TEXTURE_2D, null);
+  }
+
+  // 바탕 그림(붙인 쪽 3D 화면 캔버스). 노스텔지어 등장은 모델(큐 2450)을 그린 뒤 효과(큐 3000)를 전부 그 위에 그린다
+  // (엔진 드로우 순서 실측). 다만 엔진은 깊이 검사로 모델 뒤 효과를 가리는데 여기엔 모델 깊이가 없다. 그래서 깊이 기준(z, 모델
+  // 몸 깊이 · 카메라 공간)을 받으면 그보다 먼 요소를 먼저 그리고, 투명 바탕으로 그린 3D 화면(모델)을 알파로 덮은 뒤, 가까운 요소를 그린다.
+  // bgSrc = { src: 캔버스, z: 깊이 기준 또는 없음 }
+  let bgSrc = null;
+  function drawBg(g, src, w, h, over) {
+    const c = g.ctx.gl;
+    if (!g.bg) {
+      const vs = 'attribute vec2 aP; varying vec2 vT; void main() { vT = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }';
+      const fs = 'precision highp float; uniform sampler2D tS; varying vec2 vT; void main() { gl_FragColor = texture2D(tS, vT); }';
+      const prog = c.createProgram();
+      [[c.VERTEX_SHADER, vs], [c.FRAGMENT_SHADER, fs]].forEach(([t, s0]) => {
+        const s = c.createShader(t); c.shaderSource(s, s0); c.compileShader(s); c.attachShader(prog, s);
+      });
+      c.linkProgram(prog);
+      const buf = c.createBuffer();
+      c.bindBuffer(c.ARRAY_BUFFER, buf);
+      c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), c.STATIC_DRAW);
+      const tex = c.createTexture();
+      c.bindTexture(c.TEXTURE_2D, tex);
+      c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MIN_FILTER, c.LINEAR);
+      c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MAG_FILTER, c.LINEAR);
+      c.texParameteri(c.TEXTURE_2D, c.TEXTURE_WRAP_S, c.CLAMP_TO_EDGE);
+      c.texParameteri(c.TEXTURE_2D, c.TEXTURE_WRAP_T, c.CLAMP_TO_EDGE);
+      g.bg = { prog, buf, tex, aP: c.getAttribLocation(prog, 'aP'), tS: c.getUniformLocation(prog, 'tS') };
+    }
+    const b = g.bg;
+    c.activeTexture(c.TEXTURE0);
+    c.bindTexture(c.TEXTURE_2D, b.tex);
+    // 캔버스는 위가 첫 줄이라 뒤집어 올린다. 투명한 곳은 미리 곱한 알파로 검정이 된다(기준 화면 배경도 검정)
+    c.pixelStorei(c.UNPACK_FLIP_Y_WEBGL, true);
+    c.pixelStorei(c.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    c.texImage2D(c.TEXTURE_2D, 0, c.RGBA, c.RGBA, c.UNSIGNED_BYTE, src);
+    c.pixelStorei(c.UNPACK_FLIP_Y_WEBGL, false);
+    c.pixelStorei(c.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    c.viewport(0, 0, w, h);
+    c.disable(c.DEPTH_TEST); c.disable(c.CULL_FACE);
+    if (over) {
+      // 미리 곱한 알파로 덮는다(투명한 곳은 앞서 그린 요소가 그대로 보인다)
+      c.enable(c.BLEND); c.blendEquation(c.FUNC_ADD); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
+    } else c.disable(c.BLEND);
+    c.useProgram(b.prog);
+    c.uniform1i(b.tS, 0);
+    c.bindBuffer(c.ARRAY_BUFFER, b.buf);
+    c.enableVertexAttribArray(b.aP);
+    c.vertexAttribPointer(b.aP, 2, c.FLOAT, false, 0, 0);
+    c.drawArrays(c.TRIANGLES, 0, 3);
+    c.disableVertexAttribArray(b.aP);
     c.bindTexture(c.TEXTURE_2D, null);
   }
 
@@ -1084,8 +1161,8 @@ function createSkillcut(cfg = {}) {
       createGL();
     }).catch(err => console.error('[보스 연출] 재생 데이터를 못 받음', err));
   }
-  // 시각 t(타임라인 초)를 그린다. 아직 못 받았으면 false. show=false 면 숨긴다
-  function renderAt(t, show = true) {
+  // 시각 t(타임라인 초)를 그린다. 아직 못 받았으면 false. show=false 면 숨긴다. bg - 바탕 그림 { src, z }(drawBg)
+  function renderAt(t, show = true, bg = null) {
     if (!gl) return false;
     if (!show) { gl.canvas.style.display = 'none'; return true; }
     if (!gl.ready) {
@@ -1096,7 +1173,9 @@ function createSkillcut(cfg = {}) {
     T = t;
     flowT = t + (data.shaderT0 || 0);
     gl.canvas.style.display = 'block';
+    bgSrc = bg;
     draw();
+    bgSrc = null;
     return true;
   }
   function unembed() {

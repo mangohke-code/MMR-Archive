@@ -17,8 +17,8 @@
 출력: img/boss-fx/<코드>/skillcut/ · 요소 텍스처 img/boss-fx/el/
 
 사용법:
-    python tools/build_bossfx.py            # 확인만
-    python tools/build_bossfx.py --write    # 저장소에 쓴다
+    python tools/build_bossfx.py [코드 ...]            # 확인만
+    python tools/build_bossfx.py --write [코드 ...]    # 저장소에 쓴다
 """
 
 import io
@@ -35,19 +35,25 @@ WEB = os.path.dirname(HERE)
 BOSS = os.path.join(os.path.dirname(WEB), '리소스', '보스')
 SPINE_SRC = os.path.join(BOSS, 'S6 모더니아', 'mbg004_모더니아')
 STAGE = os.path.join(WEB, '_local', 'bossfx_src')     # build_code 가 읽는 폴더 구성(깃 제외)
-OUT = os.path.join(WEB, 'img', 'boss-fx')
+# BOSSFX_OUT 으로 다른 폴더에 써 볼 수 있다(다시 만든 것을 올라가 있는 파일과 대조할 때)
+OUT = os.environ.get('BOSSFX_OUT') or os.path.join(WEB, 'img', 'boss-fx')
 
-# 코드, 효과 폴더, Spine 파일 이름. 연출 길이 = 바깥 타임라인 FixedLength(추출 실측 10.3667초)
+S44 = os.path.join(BOSS, 'S44 노스텔지어', '_등장연출_효과')
+# 코드, 효과 폴더, Spine 파일 이름, Spine 폴더, 연출 길이(바깥 타임라인 FixedLength, 추출 실측)
 JOBS = [
-    ('mbg004', os.path.join(BOSS, 'S6 모더니아', '_등장연출_효과'), 'mbg004_appearance'),
-    ('mbg004_anmi', os.path.join(BOSS, 'S21 모더니아', '_등장연출_효과'), 'mbg004_anmi_appearance'),
+    ('mbg004', os.path.join(BOSS, 'S6 모더니아', '_등장연출_효과'), 'mbg004_appearance', SPINE_SRC, 10.3666667),
+    ('mbg004_anmi', os.path.join(BOSS, 'S21 모더니아', '_등장연출_효과'), 'mbg004_anmi_appearance', SPINE_SRC, 10.3666667),
+    # 노스텔지어 D.M.T.R. 첫 등장(xba004_appearance, 2026-12-03 추출). 0~3.6초 Spine 구간(고정 카메라) -> 3.6022초부터 모델 · 움직이는 카메라.
+    ('xba004_dmtr', S44, 'XBA004_appearance', os.path.join(S44, 'spine'), 7.252237),
 ]
-LENGTH = 10.3666667
 SPINE_SCALE = 0.01        # SkeletonDataAsset scale(추출 실측, 두 시즌 같음)
 
 
 def cam_rows(track):
-    rows = sorted(([t, v['world'], v['fieldOfView'], v['near'], v['far']] for t, v in track), key=lambda r: r[0])
+    # 켜진 vcam 이 없는 행(liveVcam null)은 게임 값이 아니다 - 노스텔지어 t=0 은 대역 캡처 카메라 기본값(원점 · FOV 60)이다.
+    # 빼면 그 시각은 다음 행(첫 vcam) 카메라로 옮긴다(cam_at 이 첫 행을 기본으로 쓴다)
+    rows = sorted(([t, v['world'], v['fieldOfView'], v['near'], v['far']] for t, v in track
+                   if not ('liveVcam' in v and v['liveVcam'] is None)), key=lambda r: r[0])
     fovs = {round(r[2], 4) for r in rows}
     if len(fovs) != 1:
         raise SystemExit(f'화각이 바뀐다 {fovs} - 렌더러는 화각 하나를 전제로 한다')
@@ -122,7 +128,9 @@ def to_camera_space(pdata):
         world = sorted(sr.get('world') or [], key=lambda r: r[0])
         if not world:
             continue
-        times = sorted({w[0] for w in world} | {r[0] for r in rows if r[0] >= world[0][0]})
+        # 카메라 행은 Spine 이 켜진 구간 안의 것만 - 꺼진 뒤 카메라가 돌면 옮긴 행렬이 기울어(노스텔지어 3.6초 뒤) 깊이 한 값으로 못 정한다
+        end = max((float('inf') if iv[1] is None else iv[1] for iv in sr.get('activeIntervals') or []), default=float('inf'))
+        times = sorted({w[0] for w in world} | {r[0] for r in rows if world[0][0] <= r[0] <= end + 1e-6})
         out = []
         for t in times:
             w = [x for x in world if x[0] <= t + 1e-6][-1][1]
@@ -133,7 +141,7 @@ def to_camera_space(pdata):
     return n_pts
 
 
-def stage(code, src, stem):
+def stage(code, src, stem, spine_dir):
     """build_code 가 기대하는 폴더 구성: <코드>.json(카메라 공간) · _skillcut_elements/<코드>/ · <스켈>/"""
     root = os.path.join(STAGE, code)
     if os.path.isdir(root):
@@ -141,7 +149,7 @@ def stage(code, src, stem):
     os.makedirs(os.path.join(root, stem))
     shutil.copytree(os.path.join(src, '_skillcut_elements', code), os.path.join(root, '_skillcut_elements', code))
     for ext in ('.skel', '.atlas', '.png'):
-        shutil.copyfile(os.path.join(SPINE_SRC, stem + ext), os.path.join(root, stem, stem + ext))
+        shutil.copyfile(os.path.join(spine_dir, stem + ext), os.path.join(root, stem, stem + ext))
     pdata = json.load(io.open(os.path.join(src, code + '.json'), encoding='utf-8'))
     n = to_camera_space(pdata)
     with io.open(os.path.join(root, code + '.json'), 'w', encoding='utf-8') as f:
@@ -154,8 +162,11 @@ def main():
     bs.L2D = OUT
     bs.EL_DIR = os.path.join(OUT, 'el')
     report = {'png': 0, 'webp': 0, 'json': 0, 'codes': []}
-    for code, src, stem in JOBS:
-        root, pdata, n = stage(code, src, stem)
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    for code, src, stem, spine_dir, length in JOBS:
+        if only and code not in only:
+            continue
+        root, pdata, n = stage(code, src, stem, spine_dir)
         bs.SRC = root
         texinfo = json.load(io.open(os.path.join(src, '_skillcut_textures.json'), encoding='utf-8'))
         st = pdata['shaderTimes'][0] - pdata['playback']['frameTimes'][0]
@@ -169,7 +180,7 @@ def main():
             spines.append({
                 'path': sr['path'],
                 'plays': [{'animation': names.pop(), 'loop': False, 'outerStart': start, 'outerVisibleStart': start,
-                           'outerVisibleEnd': LENGTH, 'clipIn': 0, 'timeScale': 1}],
+                           'outerVisibleEnd': length, 'clipIn': 0, 'timeScale': 1}],
                 'activeIntervals': sr['activeIntervals'],
                 'files': {'skel': stem + '.skel', 'atlas': stem + '.atlas', 'png': [stem + '.png']},
                 'drawOrder': {'sortingLayerValue': 0, 'sortingOrder': 0, 'worldZ': [sr['world'][0][1][11]]},
@@ -178,10 +189,10 @@ def main():
         it = {
             'code': code,
             'resourceFiles': [{'skel': stem + '.skel', 'atlas': stem + '.atlas', 'png': [stem + '.png']}],
-            'timeline': {'duration': LENGTH},
+            'timeline': {'duration': length},
             'spines': spines,
             'particlesFile': code + '.json',
-            'cutEnd': LENGTH,
+            'cutEnd': length,
             # 셰이더 시간(_TimeParameters.x = Time.time) - 타임라인 시각 차이(실측 매 프레임 같음)
             'playExtra': {'shaderT0': round(st, 4)},
         }
