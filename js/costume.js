@@ -847,6 +847,8 @@
     const wrap = document.getElementById('costume-spine-player');
     if (wrap) wrap.innerHTML = '';
     setL2dLoading('costume-spine-wrap', false);
+    const box = document.getElementById('costume-spine-wrap');
+    if (box) box.classList.remove('is-unready');
 
     const partsToggle = document.getElementById('costume-parts-toggle');
     if (partsToggle) { partsToggle.innerHTML = ''; partsToggle.classList.add('hidden'); }
@@ -884,7 +886,10 @@
 
     clearCostumeSpinePlayer();
 
+    // L2D 파일이 아직 없는 코스튬(새 코스튬 공지 직후 등)은 빈 뷰어 대신 '리소스 준비 중'을 띄운다(사용자 요청, 2026-12-03)
     if (!skelUrl || !atlasUrl) {
+      const box = document.getElementById('costume-spine-wrap');
+      if (box) box.classList.add('is-unready');
       return;
     }
 
