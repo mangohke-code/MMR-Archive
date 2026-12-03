@@ -10705,3 +10705,19 @@
 @media (prefers-reduced-motion: reduce) {
   .costume-live-ribbon::after { animation: none; display: none; }
 }
+
+/* ===== 코스튬 뷰어: L2D 파일이 아직 없을 때 (사용자 요청, 2026-12-03, costume.js loadSpinePlayer) ===== */
+.l2d-wrap.is-unready .l2d-stage::after {
+  content: '리소스 준비 중';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  pointer-events: none;
+}
