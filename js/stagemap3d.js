@@ -225,11 +225,17 @@ function buildMarkers(v, data, mode) {
   v.labels.innerHTML = '';
   v.markers = [];
   const d = (data && data.modes && data.modes[mode]) || {};
+  // 표시는 스테이지 번호만: '40-22A-1' → '22A-1', 'EX40-1' → 'EX1'(EX 가 하나뿐인 챕터는 'EX')
+  const exCount = (d.stages || []).filter(p => p.kind === 'ex').length;
+  const shortLabel = p => {
+    const l = String(p.label || '').replace(/^(EX)?\d+-/, '$1');
+    return p.kind === 'ex' && exCount === 1 ? 'EX' : l;
+  };
   const add = (type, p) => {
     if (!Array.isArray(p.pos)) return;
     const el = document.createElement('div');
     el.className = `smap-mark is-${type}`;
-    const m = { type, kind: p.kind || 'normal', label: p.label || '', id: String(p.itemId ?? ''), pos: new THREE.Vector3(...p.pos), el };
+    const m = { type, kind: p.kind || 'normal', label: type === 'stage' ? shortLabel(p) : '', id: String(p.itemId ?? ''), pos: new THREE.Vector3(...p.pos), el };
     el.innerHTML = markerHtml(m);
     v.labels.appendChild(el);
     v.markers.push(m);
