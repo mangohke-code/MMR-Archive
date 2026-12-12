@@ -10797,14 +10797,31 @@ html.smap-locked, html.smap-locked body { overflow: hidden; }
 }
 .smap-stage.is-boss { background: #c4473f; }
 .smap-stage.is-ex { background: #d08a1e; }
+.smap-mark.is-item { pointer-events: auto; }
+/* 유실물: 누를 수 있는 26px 칸 안에 금색 마름모. 획득하면 회색 마름모 + 체크 */
 .smap-item {
+  position: relative;
   display: block;
-  width: 13px; height: 13px;
-  transform: translate(-50%, -50%) rotate(45deg);
+  width: 26px; height: 26px; padding: 0;
+  transform: translate(-50%, -50%);
+  background: none; border: 0;
+  cursor: pointer;
+}
+.smap-item::before {
+  content: ''; position: absolute; left: 6px; top: 6px; width: 14px; height: 14px;
+  transform: rotate(45deg);
   background: var(--gold);
   border: 2px solid #1d1a12;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 2px 5px rgba(0, 0, 0, 0.5);
 }
+@media (hover: hover) { .smap-item:hover::before { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.6); } }
+.smap-item.is-got::before { background: #8b8f99; }
+.smap-item.is-got::after {
+  content: '\2713'; position: absolute; inset: 0; display: grid; place-items: center;
+  font: 900 15px/1 system-ui, sans-serif; color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.smap-count { margin-left: 4px; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   #stage-map { padding: 8px 10px 12px; }
   #stage-map-view { height: 56vh; }
