@@ -10721,3 +10721,73 @@
   color: var(--text-muted);
   pointer-events: none;
 }
+
+/* ===== 스테이지 정보: 캠페인 3D 맵 (js/stagemap3d.js) =====
+   표와 같은 표준 판. 그림 칸 위에 스테이지 · 유실물 표시를 HTML 로 얹는다 */
+#stage-map {
+  --cut: 20px;
+  margin-bottom: 18px;
+  padding: 12px 18px 16px;
+  border-radius: var(--cut) 0 var(--cut) 0;
+  corner-shape: bevel;
+  background-color: var(--bg-panel);
+  background-image:
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(90deg, var(--gold), transparent);
+  background-size: 14px 1.5px, 1.5px 14px, 40% 2px;
+  background-position: right 10px top 10px, right 10px top 10px, left bottom;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 var(--vinyl-edge), inset 0 0 0 1px var(--border-strong), var(--shadow-card);
+}
+#stage-map[hidden] { display: none; }
+#stage-map .smap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 22px 10px 0; }
+#stage-map .smap-btns { display: flex; gap: 6px; }
+#stage-map .smap-btns .mode-btn { font-size: 15px; padding: 6px 14px; }
+#stage-map-view {
+  position: relative;
+  height: min(64vh, 560px);
+  overflow: hidden;
+  border-radius: 12px 0 12px 0;
+  corner-shape: bevel;
+  background: radial-gradient(ellipse at 50% 40%, #2b2d3a, #15161d);
+}
+.smap-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.smap-canvas:active { cursor: grabbing; }
+#stage-map-status {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 16px; color: #d9d9e6; pointer-events: none;
+}
+#stage-map-status[hidden] { display: none; }
+.smap-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.smap-mark { position: absolute; left: 0; top: 0; will-change: transform; }
+.smap-mark[hidden] { display: none; }
+.smap-stage {
+  display: block;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 3px 9px;
+  font: 700 15px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 6px 0 6px 0;
+  corner-shape: bevel;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.smap-stage::after {
+  content: ''; position: absolute; left: 50%; bottom: -6px; width: 2px; height: 6px;
+  transform: translateX(-50%); background: inherit;
+}
+.smap-stage.is-boss { background: #c4473f; }
+.smap-stage.is-ex { background: #d08a1e; }
+.smap-item {
+  display: block;
+  width: 13px; height: 13px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--gold);
+  border: 2px solid #1d1a12;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+@media (max-width: 640px) {
+  #stage-map { padding: 8px 10px 12px; }
+  #stage-map-view { height: 56vh; }
+}
