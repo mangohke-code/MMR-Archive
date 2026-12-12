@@ -24,6 +24,11 @@
    "model": "map/ch46.glb",
    "points": "ch46.json",
    "v": 1
+  },
+  "50": {
+   "model": "map/ch50.glb",
+   "points": "ch50.json",
+   "v": 1
   }
  }
 }
