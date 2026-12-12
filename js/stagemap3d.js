@@ -50,8 +50,10 @@ function createViewer(host) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
   controls.screenSpacePanning = false;     // 끌어 옮기기는 지면을 따라
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(82);   // 땅 밑으로 돌아가지 않게
-  controls.minPolarAngle = THREE.MathUtils.degToRad(5);
+  // 돌리는 각도: 맵 모델은 게임 카메라 쪽에서 보이는 면만 만들어져 있어서
+  // 위아래는 거의 정수직 ~ 낮게 기울인 정도, 좌우는 게임 카메라 방향 ±POLAR/AZIMUTH 안에서만 돈다(homeView 에서 정함)
+  controls.minPolarAngle = THREE.MathUtils.degToRad(2);
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(58);
 
   const labels = document.createElement('div');
   labels.className = 'smap-labels';
@@ -77,7 +79,8 @@ function createViewer(host) {
   // 움직일 때만 그린다(가만히 있는 맵을 매 프레임 그리지 않게)
   const tick = () => {
     v.raf = requestAnimationFrame(tick);
-    if (!host.isConnected || host.offsetParent === null) return;
+    // 숨은 칸이면 쉰다. offsetParent 는 fixed · 전체화면 칸에서도 null 이라 쓰지 않는다
+    if (!host.isConnected || !host.getClientRects().length) return;
     controls.update();
     if (!v.dirty) return;
     v.dirty = false;
@@ -108,7 +111,7 @@ const texLoader = new THREE.TextureLoader();
 
 function modelUrl(file, ver) {
   if (LOCAL_MAP) return `_local/${file}?t=${Date.now()}`;
-  return `${MODEL_BASE}map/${file}${ver ? `?v=${ver}` : ''}`;
+  return `${MODEL_BASE}${file}${ver ? `?v=${ver}` : ''}`;   // file 은 'map/ch0.glb' 처럼 폴더까지
 }
 
 // 저장소의 glb 는 통째로 gzip 되어 있다(GitHub Pages 가 glb 를 압축해 보내지 않아서)
@@ -155,6 +158,25 @@ function toUnlit(mesh, lightmaps, base, ver) {
     return b;
   };
   mesh.material = Array.isArray(mesh.material) ? mesh.material.map(conv) : conv(mesh.material);
+}
+
+// 시작 시점을 맞출 점: 정점을 고르게 2,000개쯤 골라 지면보다 크게 낮은 것(절벽 아래)은 뺀다
+function sampleTop(root) {
+  root.updateMatrixWorld(true);
+  let total = 0;
+  root.traverse(o => { if (o.isMesh) total += o.geometry.attributes.position.count; });
+  const step = Math.max(1, Math.floor(total / 2000));
+  const out = [];
+  const p = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += step) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (p.y > -2) out.push(p.clone());
+    }
+  });
+  return out;
 }
 
 function disposeRoot(root) {
@@ -210,28 +232,35 @@ function applyToggles(v) {
   v.dirty = true;
 }
 
-// 게임 캠페인 카메라와 같은 방향에서 스테이지 · 유실물이 모두 들어오게 둔다
+// 게임 캠페인 카메라와 같은 방향에서 맵 전체가 들어오게 둔다
+const AZIMUTH_RANGE = THREE.MathUtils.degToRad(40);   // 좌우로 돌 수 있는 각도(게임 카메라 방향 기준 한쪽)
 function homeView(v, data, mode) {
   const cp = (((data && data.modes && data.modes[mode]) || {}).camera || {}).cameraPoint || {};
   const fwd = Array.isArray(cp.forward) ? new THREE.Vector3(...cp.forward).normalize()
     : new THREE.Vector3(0, -Math.SQRT1_2, Math.SQRT1_2);
-  const pts = v.markers.map(m => m.pos);
-  if (!pts.length) pts.push(v.bounds.min, v.bounds.max);
+  // 맵 모델의 정점 일부(지면 근처 윗면)가 화면 안에 들어오는 가장 가까운 거리.
+  // 범위 상자 모서리로 맞추면 상자를 비스듬히 봐서 맵이 작게 잡힌다
+  const pts = v.fitPoints || [];
+  if (!pts.length) pts.push(v.bounds.min.clone(), v.bounds.max.clone());
   const center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
-  // 모든 점이 화면 안쪽 80% 에 들어오는 가장 가까운 거리를 찾는다
+  center.y = 0;
   const cam = v.camera.clone();
   const fits = d => {
     cam.position.copy(center).addScaledVector(fwd, -d);
     cam.lookAt(center);
     cam.updateMatrixWorld();
-    return pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < 0.8 && Math.abs(q.y) < 0.8; });
+    return pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.94; });
   };
-  let lo = 10, hi = 400;
+  let lo = 5, hi = 600;
   for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
   const dist = hi;
   v.home = { target: center.clone(), pos: center.clone().addScaledVector(fwd, -dist) };
-  v.controls.minDistance = 12;
-  v.controls.maxDistance = dist * 2;
+  v.controls.minDistance = 10;
+  v.controls.maxDistance = dist * 1.15;
+  // 좌우 회전 범위: OrbitControls 방위각은 +Z 축에서 잰 atan2(x, z)
+  const az = Math.atan2(-fwd.x, -fwd.z);
+  v.controls.minAzimuthAngle = az - AZIMUTH_RANGE;
+  v.controls.maxAzimuthAngle = az + AZIMUTH_RANGE;
   resetView(v);
 }
 
@@ -277,6 +306,7 @@ async function showChapter(ch) {
     v.root = gltf.scene;
     v.field = ent.model;
     v.scene.add(v.root);
+    v.fitPoints = sampleTop(v.root);
     v.bounds = data.bbox && data.bbox.min
       ? new THREE.Box3(new THREE.Vector3(...data.bbox.min), new THREE.Vector3(...data.bbox.max))
       : new THREE.Box3().setFromObject(v.root);
@@ -321,7 +351,7 @@ document.addEventListener('mmr:stage-view', e => {
 });
 
 function setupButtons() {
-  const sBtn = $('stage-map-stages'), iBtn = $('stage-map-items'), rBtn = $('stage-map-reset');
+  const sBtn = $('stage-map-stages'), iBtn = $('stage-map-items'), rBtn = $('stage-map-reset'), fBtn = $('stage-map-full');
   if (!sBtn) return;
   const sync = () => {
     sBtn.classList.toggle('active', showStages);
@@ -333,6 +363,40 @@ function setupButtons() {
   sBtn.addEventListener('click', () => { showStages = !showStages; sync(); });
   iBtn.addEventListener('click', () => { showItems = !showItems; sync(); });
   rBtn.addEventListener('click', () => viewer && resetView(viewer));
+
+  // 전체화면: 브라우저 전체화면을 쓰고, 안 되는 곳(아이폰 사파리 등)은 화면을 덮는 칸으로 대신한다
+  const host = $('stage-map-view');
+  const isFull = () => document.fullscreenElement === host || host.classList.contains('is-full');
+  // 대체 방식은 칸을 body 바로 아래로 옮긴다. 조상에 transform(등장 효과)이 있으면 fixed 가 화면을 덮지 못해서
+  const spot = document.createComment('stage-map-view');
+  const coverOn = () => { host.replaceWith(spot); document.body.appendChild(host); host.classList.add('is-full'); syncFull(); };
+  const coverOff = () => { host.classList.remove('is-full'); if (spot.parentNode) spot.replaceWith(host); syncFull(); };
+  const syncFull = () => {
+    const on = isFull();
+    fBtn.innerHTML = `<i class="fas fa-${on ? 'compress' : 'expand'}"></i>`;
+    fBtn.title = on ? '전체화면 끝내기' : '전체화면';
+    fBtn.setAttribute('aria-label', fBtn.title);
+    document.documentElement.classList.toggle('smap-locked', host.classList.contains('is-full'));
+  };
+  fBtn.addEventListener('click', () => {
+    if (isFull()) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else coverOff();
+    } else if (host.requestFullscreen && document.fullscreenEnabled) {
+      host.requestFullscreen().catch(coverOn);
+    } else {
+      coverOn();
+    }
+  });
+  document.addEventListener('fullscreenchange', syncFull);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && host.classList.contains('is-full')) coverOff();
+  });
+  // 목록으로 돌아가면 전체화면도 끝낸다
+  document.addEventListener('mmr:stage-view', e => {
+    if ((e.detail || {}).chapter == null && isFull()) fBtn.click();
+  });
+  syncFull();
   sync();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupButtons);
