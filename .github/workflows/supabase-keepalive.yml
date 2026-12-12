@@ -1,26 +1,24 @@
-# Supabase 무료 플랜은 7일 동안 요청이 없으면 프로젝트를 일시 정지한다.
+# Supabase 무료 플랜은 활동이 모자라면 프로젝트를 일시 정지한다.
 # 정지되면 사이트가 데이터를 못 불러와서 로딩 화면에서 멈춘다.
-# 사흘마다 표 하나에서 한 줄만 읽어서 깨워 둔다.
+# 하루 두 번 표 세 개에서 한 줄씩 읽어서 깨워 둔다.
 #
+#  - 기준은 '7일 동안 요청 없음'이 아니라 '지난 한 주 동안 매일 몇 번의 데이터베이스 요청'이다
+#    (Supabase 문서 free-project-pausing). 사흘에 한 번 한 줄 읽기로는 모자라서
+#    2026-12 에 깨우기가 매번 성공했는데도 정지됐다.
 #  - 키는 사이트가 이미 공개로 쓰는 anon 키다(js/config.js). 따로 비밀값을 두지 않고
 #    그 파일에서 읽으니, 키를 바꿔도 여기는 안 고쳐도 된다.
 #  - 방문_기록에는 쓰지 않는다. 쓰면 방문 통계에 가짜 방문이 섞인다.
-#  - 실패하면 GitHub 가 저장소 주인에게 메일을 보낸다.
+#  - 실패하면 GitHub 가 저장소 주인에게 메일을 보낸다. 이미 정지된 뒤에는 실패가 계속되니
+#    Supabase 대시보드에서 프로젝트를 다시 켜야 한다(여기서는 켤 수 없다).
 #  - GitHub 는 저장소에 60일 동안 활동이 없으면 예약 작업을 스스로 끈다.
 #    그때도 메일이 오고, Actions 탭에서 다시 켜면 된다.
 name: Supabase 깨우기
 
 on:
   schedule:
-    # 매달 1·4·7…28·31일 03:17 UTC (한국 12:17). 간격은 길어야 3일이다.
-    # cron 은 "며칠마다" 를 달을 넘겨 셀 수 없어서 달이 바뀔 때 간격이 1~3일로 흔들린다.
-    #
-    # 6일로 늘려 본 적이 있는데 되돌렸다. 7일 기준까지 여유가 하루뿐이라, GitHub 가
-    # 붐벼서 예약 실행을 한 번만 건너뛰어도 간격이 12일이 되어 Supabase 가 멈춘다.
-    # 건너뛴 실행은 실패 메일도 안 와서 알아채기 어렵다. 3일이면 한 번 건너뛰어도 6일이다.
-    #
-    # 정각은 GitHub 쪽이 붐벼서 늦게 도는 일이 잦아 17분으로 비켜 둔다.
-    - cron: '17 3 */3 * *'
+    # 매일 03:17 · 15:17 UTC (한국 12:17 · 00:17).
+    # 정각은 GitHub 쪽이 붐벼서 늦게 돌거나 건너뛰는 일이 잦아 17분으로 비켜 둔다.
+    - cron: '17 3,15 * * *'
   # Actions 탭에서 손으로 돌릴 때
   workflow_dispatch:
   # 이 파일을 고쳐서 올렸을 때 한 번 돌려 본다
@@ -41,17 +39,23 @@ jobs:
           sparse-checkout: js/config.js
           sparse-checkout-cone-mode: false
 
-      - name: 표 하나에서 한 줄 읽기
+      - name: 표 세 개에서 한 줄씩 읽기
         run: |
           URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" js/config.js | head -1)
           KEY=$(grep -o "eyJ[A-Za-z0-9_.-]*" js/config.js | head -1)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then
             echo "js/config.js 에서 주소나 키를 못 찾았다"; exit 1
           fi
-          # 솔로_레이드?select=시즌&limit=1
-          CODE=$(curl -s -o body.json -w "%{http_code}" --retry 3 --retry-all-errors --retry-delay 20 \
-            "$URL/rest/v1/%EC%86%94%EB%A1%9C_%EB%A0%88%EC%9D%B4%EB%93%9C?select=%EC%8B%9C%EC%A6%8C&limit=1" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-          echo "HTTP $CODE"
-          cat body.json; echo
-          [ "$CODE" = "200" ]
+          # 솔로_레이드?select=시즌 · 픽업_기록?select=번호 · 캐릭터_도감?select=번호 (각 limit=1)
+          FAIL=0
+          for Q in \
+            "%EC%86%94%EB%A1%9C_%EB%A0%88%EC%9D%B4%EB%93%9C?select=%EC%8B%9C%EC%A6%8C&limit=1" \
+            "%ED%94%BD%EC%97%85_%EA%B8%B0%EB%A1%9D?select=%EB%B2%88%ED%98%B8&limit=1" \
+            "%EC%BA%90%EB%A6%AD%ED%84%B0_%EB%8F%84%EA%B0%90?select=%EB%B2%88%ED%98%B8&limit=1"; do
+            CODE=$(curl -s -o body.json -w "%{http_code}" --retry 3 --retry-all-errors --retry-delay 20 \
+              "$URL/rest/v1/$Q" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "HTTP $CODE $Q"
+            cat body.json; echo
+            [ "$CODE" = "200" ] || FAIL=1
+          done
+          [ "$FAIL" = "0" ]
