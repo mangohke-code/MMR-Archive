@@ -58,6 +58,14 @@ function createViewer(host) {
   const labels = document.createElement('div');
   labels.className = 'smap-labels';
   host.appendChild(labels);
+  labels.addEventListener('click', e => {
+    const btn = e.target.closest('.smap-item');
+    const m = btn && v.markers.find(x => x.el.contains(btn));
+    if (!m || !m.id) return;
+    if (gotSet.has(m.id)) gotSet.delete(m.id); else gotSet.add(m.id);
+    m.el.innerHTML = itemHtml(gotSet.has(m.id));
+    updateItemCount();
+  });
 
   const v = {
     host, canvas, renderer, scene, camera, controls, labels,
@@ -191,8 +199,25 @@ function disposeRoot(root) {
 }
 
 // ===== 표시 =====
+// ===== 유실물 획득 표시 (사용자 요청, 2026-12-12) =====
+// 점을 누르면 획득함 ↔ 안 함. 저장하지 않는다(페이지를 연 동안만, 새로고침하면 처음부터 — 사용자 결정).
+// 유실물 번호(itemId)는 챕터 · 노말 · 하드마다 겹치지 않아서(노말 5000xxxx, 하드 5400xxxx) 번호로 구분한다.
+const gotSet = new Set();
+function itemHtml(got) {
+  return `<button type="button" class="smap-item${got ? ' is-got' : ''}" aria-pressed="${got}" title="${got ? '획득함' : '획득 표시'}" aria-label="유실물 ${got ? '획득함' : '획득 안 함'}"></button>`;
+}
+// 유실물 단추에 얻은 개수 / 총 개수
+function updateItemCount() {
+  const btn = $('stage-map-items');
+  if (!btn) return;
+  const items = viewer ? viewer.markers.filter(m => m.type === 'item') : [];
+  const got = items.filter(m => gotSet.has(m.id)).length;
+  btn.innerHTML = viewer && viewer.root
+    ? `유실물 <b class="smap-count">${got}/${items.length}</b>` : '유실물';
+}
+
 function markerHtml(m) {
-  if (m.type === 'item') return '<i class="smap-item" title="유실물"></i>';
+  if (m.type === 'item') return itemHtml(gotSet.has(m.id));
   return `<b class="smap-stage is-${esc(m.kind)}">${esc(m.label)}</b>`;
 }
 
@@ -204,7 +229,7 @@ function buildMarkers(v, data, mode) {
     if (!Array.isArray(p.pos)) return;
     const el = document.createElement('div');
     el.className = `smap-mark is-${type}`;
-    const m = { type, kind: p.kind || 'normal', label: p.label || '', pos: new THREE.Vector3(...p.pos), el };
+    const m = { type, kind: p.kind || 'normal', label: p.label || '', id: String(p.itemId ?? ''), pos: new THREE.Vector3(...p.pos), el };
     el.innerHTML = markerHtml(m);
     v.labels.appendChild(el);
     v.markers.push(m);
@@ -212,6 +237,7 @@ function buildMarkers(v, data, mode) {
   (d.items || []).forEach(p => add('item', p));
   (d.stages || []).forEach(p => add('stage', p));   // 스테이지를 나중에 넣어 위에 오게
   applyToggles(v);
+  updateItemCount();
   v.dirty = true;
 }
 
@@ -331,6 +357,7 @@ function clearMap(v) {
   v.markers = [];
   v.renderer.clear();
   v.dirty = true;
+  updateItemCount();
 }
 
 function onView() {
