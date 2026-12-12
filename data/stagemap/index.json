@@ -1,0 +1,19 @@
+{
+ "chapters": {
+  "0": {
+   "model": "map/ch0.glb",
+   "points": "ch0.json",
+   "v": 1
+  },
+  "1": {
+   "model": "map/ch1.glb",
+   "points": "ch1.json",
+   "v": 1
+  },
+  "2": {
+   "model": "map/ch2.glb",
+   "points": "ch2.json",
+   "v": 1
+  }
+ }
+}

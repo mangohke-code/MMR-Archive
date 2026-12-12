@@ -328,6 +328,12 @@
   function applyModeTheme() {
     const detail = document.getElementById('stage-detail');
     if (detail) detail.dataset.mode = currentMode;
+    notifyStageView();
+  }
+
+  // 3D 맵(stagemap3d.js)에 지금 챕터 · 모드를 알린다. 목록으로 돌아가면 chapter 가 null
+  function notifyStageView() {
+    document.dispatchEvent(new CustomEvent('mmr:stage-view', { detail: { chapter: currentChapter, mode: currentMode } }));
   }
 
   function renderStageTable() {
@@ -529,6 +535,7 @@
       grid.classList.add('fade-in');
       gridZero.classList.add('fade-in');
       currentChapter = null;
+      notifyStageView();
     });
 
     // 노말/하드 전환 (패널티 계산 구역에도 같은 모양 단추가 있어서 상세 머리 줄 것만)
