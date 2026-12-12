@@ -14,6 +14,16 @@
    "model": "map/ch2.glb",
    "points": "ch2.json",
    "v": 1
+  },
+  "40": {
+   "model": "map/ch40.glb",
+   "points": "ch40.json",
+   "v": 1
+  },
+  "46": {
+   "model": "map/ch46.glb",
+   "points": "ch46.json",
+   "v": 1
   }
  }
 }
