@@ -1,0 +1,57 @@
+{
+ "tables": {
+  "메인_링크": [
+   "main-links.json",
+   "c461feb06a29"
+  ],
+  "메인_공지": [
+   "main-notice.json",
+   "2fa75a59b933"
+  ],
+  "픽업_기록": [
+   "pickup.json",
+   "99cfcf3b5107"
+  ],
+  "유니크_코스튬": [
+   "costume.json",
+   "e004f72ed30f"
+  ],
+  "캐릭터_도감": [
+   "codex.json",
+   "ba66b0489aed"
+  ],
+  "IMG_니케": [
+   "img-nikke.json",
+   "71f39ded107f"
+  ],
+  "IMG_아이콘": [
+   "img-icon.json",
+   "be0a822e9f78"
+  ],
+  "IMG_챕터": [
+   "img-chapter.json",
+   "8200fb527b9d"
+  ],
+  "메인_업데이트": [
+   "main-update.json",
+   "2560a5726737"
+  ],
+  "메인_이벤트": [
+   "main-event.json",
+   "d67177d84ba4"
+  ],
+  "스테이지_정보": [
+   "stage.json",
+   "829d6a348062"
+  ],
+  "기념품": [
+   "souvenir.json",
+   "3ea91377cac9"
+  ],
+  "솔로_레이드": [
+   "soloraid.json",
+   "fa6e3ff911bc"
+  ]
+ },
+ "baked": "2026-12-12T12:38:41Z"
+}
