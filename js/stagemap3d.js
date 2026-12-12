@@ -319,9 +319,24 @@ async function showChapter(ch) {
   }
 }
 
+// 챕터를 옮기는 순간 이전 맵 · 표시를 지운다(새 맵을 받는 동안 이전 맵이 남아 보이지 않게).
+// turn 을 올려서 아직 받는 중인 이전 챕터 맵도 도착하면 버리게 한다
+function clearMap(v) {
+  v.turn++;
+  if (v.root) { v.scene.remove(v.root); disposeRoot(v.root); }
+  v.root = null;
+  v.field = null;
+  v.home = null;
+  v.labels.innerHTML = '';
+  v.markers = [];
+  v.renderer.clear();
+  v.dirty = true;
+}
+
 function onView() {
   const section = $('stage-map');
   if (!section) return;
+  if (viewer && wantChapter !== view.chapter) clearMap(viewer);
   if (view.chapter === null || view.chapter === undefined) { section.hidden = true; wantChapter = null; return; }
   // 이미 띄운 챕터면 모드만 바꾼다
   if (viewer && viewer.root && wantChapter === view.chapter) {
