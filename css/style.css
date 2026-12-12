@@ -10759,7 +10759,11 @@
 .smap-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* 그림 칸 안 단추: 우상단 표시 켜기 · 좌하단 시점 초기화 · 우하단 전체화면 */
 .smap-ui { position: absolute; z-index: 2; }
-.smap-tr { top: 12px; right: 12px; display: flex; gap: 6px; }
+.smap-tr { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; }
+.smap-tr .smap-btn { display: flex; align-items: center; gap: 8px; text-align: left; }
+.smap-eye { width: 18px; font-size: 15px; text-align: center; }
+.smap-tr .smap-btn:not(.active) { color: #a9a7b8; }
+.smap-tr .smap-btn:not(.active) .smap-eye { opacity: 0.8; }
 .smap-bl { left: 12px; bottom: 12px; }
 .smap-br { right: 12px; bottom: 12px; }
 .smap-btn {
@@ -10773,7 +10777,7 @@
 }
 .smap-bl.smap-btn, .smap-br.smap-btn { padding: 0; width: 40px; font-size: 17px; }
 @media (hover: hover) { .smap-btn:hover { background: rgba(50, 46, 70, 0.85); } }
-.smap-btn.active { color: #fff; background: var(--accent); border-color: rgba(255, 255, 255, 0.45); }
+.smap-tr .smap-btn.active, .smap-btn.active { color: #fff; background: var(--accent); border-color: rgba(255, 255, 255, 0.45); }
 #stage-map-view:fullscreen { width: 100%; height: 100%; border-radius: 0; }
 #stage-map-view.is-full { position: fixed; inset: 0; z-index: 10000; height: auto; border-radius: 0; }
 html.smap-locked, html.smap-locked body { overflow: hidden; }
@@ -10815,13 +10819,21 @@ html.smap-locked, html.smap-locked body { overflow: hidden; }
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 @media (hover: hover) { .smap-item:hover::before { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.6); } }
-.smap-item.is-got::before { background: #8b8f99; }
-.smap-item.is-got::after {
-  content: '\2713'; position: absolute; inset: 0; display: grid; place-items: center;
-  font: 900 15px/1 system-ui, sans-serif; color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+/* 획득함: 마름모 대신 초록 원 + 흰 체크 */
+.smap-item.is-got::before {
+  left: 2px; top: 2px; width: 22px; height: 22px;
+  transform: none; border-radius: 50%;
+  background: #2e9d68;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
-.smap-count { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.smap-item.is-got::after {
+  content: ''; position: absolute; left: 9px; top: 6px; width: 6px; height: 11px;
+  border: solid #fff; border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.smap-count { margin-left: auto; padding-left: 6px; font-variant-numeric: tabular-nums; }
+.smap-count:empty { display: none; }
 @media (max-width: 640px) {
   #stage-map { padding: 8px 10px 12px; }
   #stage-map-view { height: 56vh; }

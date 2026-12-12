@@ -209,11 +209,11 @@ function itemHtml(got) {
 // 유실물 단추에 얻은 개수 / 총 개수
 function updateItemCount() {
   const btn = $('stage-map-items');
-  if (!btn) return;
+  const cnt = btn && btn.querySelector('.smap-count');
+  if (!cnt) return;
   const items = viewer ? viewer.markers.filter(m => m.type === 'item') : [];
   const got = items.filter(m => gotSet.has(m.id)).length;
-  btn.innerHTML = viewer && viewer.root
-    ? `유실물 <b class="smap-count">${got}/${items.length}</b>` : '유실물';
+  cnt.textContent = viewer && viewer.root ? `${got}/${items.length}` : '';
 }
 
 function markerHtml(m) {
@@ -400,6 +400,12 @@ function setupButtons() {
     iBtn.classList.toggle('active', showItems);
     sBtn.setAttribute('aria-pressed', String(showStages));
     iBtn.setAttribute('aria-pressed', String(showItems));
+    // 눈 아이콘: 보이면 fa-eye, 숨기면 fa-eye-slash
+    [[sBtn, showStages], [iBtn, showItems]].forEach(([b, on]) => {
+      const eye = b.querySelector('.smap-eye');
+      if (eye) eye.className = `fas fa-${on ? 'eye' : 'eye-slash'} smap-eye`;
+      b.title = on ? '숨기기' : '보이기';
+    });
     if (viewer) applyToggles(viewer);
   };
   sBtn.addEventListener('click', () => { showStages = !showStages; sync(); });
