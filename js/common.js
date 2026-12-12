@@ -928,7 +928,17 @@ function setupSpinePanZoom(container, wrapEl, getPlayers) {
 // ===== Supabase 데이터 조회 → 예전 APP_DATA 모양으로 조립 =====
 // (테이블/컬럼 이름이 전부 한글이라 r['컬럼명'] 형태로 접근)
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// 읽는 표는 구운 파일(data/db)에서 받으므로, Supabase 라이브러리를 못 불러와도 사이트는 떠야 한다.
+// 그때는 무엇을 부르든 { error } 로 끝나는 대역을 둔다(방문 기록 · 문의만 실패한다).
+const SUPABASE_OFFLINE = new Proxy(function () {}, {
+  get: (t, p) => (p === 'then'
+    ? resolve => resolve({ data: null, error: new Error('Supabase 라이브러리를 불러오지 못했습니다') })
+    : SUPABASE_OFFLINE),
+  apply: () => SUPABASE_OFFLINE,
+});
+const supabaseClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : SUPABASE_OFFLINE;
 
 // 메인_링크 표: 순서 · 이름 · 주소 · 표시. 표시가 false 인 줄은 뺀다.
 // 주소는 http(s) 만 받는다 — 표에 javascript: 같은 값이 들어가도 누르면 실행되지 않게.
@@ -1342,12 +1352,48 @@ function logVisit() {
   } catch (e) { /* 방문 기록 실패가 사이트를 막아서는 안 된다 */ }
 }
 
+// ===== 구운 표 (2026-12-12) =====
+// 읽기만 하는 표는 GitHub 작업이 data/db/*.json 으로 구워 둔다(tools/bake_db.py, .github/workflows/bake-db.yml).
+// 데이터베이스가 멈춰도 사이트는 마지막으로 구운 내용으로 뜬다. 표를 고친 뒤 반영까지 길면 수십 분 걸린다.
+// - data/db/index.json 은 매번 새로 확인하고(cache: no-cache), 표 파일은 해시를 붙여 받는다.
+// - 주소에 ?live=1 을 붙이면 구운 파일 대신 데이터베이스에서 바로 받는다(고친 내용을 바로 볼 때).
+// - 구운 파일에 없는 표이거나 받기에 실패하면 데이터베이스에서 받는다.
+const DB_DIR = 'data/db/';
+const LIVE_DB = (() => {
+  try { return new URLSearchParams(location.search).get('live') === '1'; } catch (e) { return false; }
+})();
+let _dbIndexP = null;
+function bakedIndex() {
+  if (!_dbIndexP) {
+    _dbIndexP = fetch(DB_DIR + 'index.json', { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+  }
+  return _dbIndexP;
+}
+async function fetchBaked(tableName) {
+  if (LIVE_DB) return null;
+  const idx = await bakedIndex();
+  const ent = idx && idx.tables && idx.tables[tableName];
+  if (!Array.isArray(ent)) return null;
+  try {
+    const r = await fetch(DB_DIR + encodeURIComponent(ent[0]) + '?h=' + encodeURIComponent(ent[1]));
+    if (!r.ok) return null;
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// 구운 파일이 있으면 그것을, 없으면 데이터베이스에서 받는다(위 '구운 표').
 // Supabase(PostgREST)는 한 번에 최대 1000행까지만 반환하므로, 그 이상인 테이블(스테이지 정보 등)을
 // 위해 다 받을 때까지 range()로 이어붙인다.
 // orderColumn 은 1000행을 넘겨 여러 쪽으로 받아야 하는 표에서는 반드시 줘야 한다.
 // 정렬이 없으면 각 쪽이 어떤 순서로 올지 정해져 있지 않아서, 쪽 경계에서 행이
-// 겹치거나 빠질 수 있다.
+// 겹치거나 빠질 수 있다. 구운 파일도 표마다 같은 정렬로 굽는다(tools/bake_db.py TABLES).
 async function fetchAll(tableName, orderColumn) {
+  const baked = await fetchBaked(tableName);
+  if (baked) return baked;
   const pageSize = 1000;
   let allRows = [];
   let from = 0;

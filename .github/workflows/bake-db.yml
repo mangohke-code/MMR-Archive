@@ -1,0 +1,69 @@
+# 사이트가 읽는 표를 data/db/*.json 으로 굽는다(tools/bake_db.py).
+# 방문자는 구운 파일을 읽으니, 데이터베이스가 멈춰도 사이트는 마지막으로 구운 내용으로 뜬다.
+#
+#  - 30분마다 돈다. 표를 고친 뒤 바로 반영하고 싶으면 Actions 탭에서 'DB 굽기'를 손으로 돌린다.
+#    GitHub 가 붐비면 예약 실행이 늦거나 건너뛰어질 수 있다.
+#  - 바뀐 표가 있을 때만 커밋한다. 커밋이 올라가면 GitHub Pages 가 사이트를 다시 올린다.
+#  - 한 표라도 못 받으면 파일을 고치지 않고 실패로 끝난다(실패 메일이 간다). 사이트는 직전 파일로 계속 뜬다.
+#  - 데이터베이스를 자주 읽으니 Supabase 무료 플랜의 활동 기준도 함께 채운다.
+name: DB 굽기
+
+on:
+  schedule:
+    # 매시 07분 · 37분 (정각은 GitHub 쪽이 붐벼서 비켜 둔다)
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/bake_db.py', '.github/workflows/bake-db.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+# 두 번이 겹쳐 돌면 커밋이 부딪히니 하나씩만
+concurrency:
+  group: bake-db
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            js/config.js
+            tools/bake_db.py
+            data/db/
+          sparse-checkout-cone-mode: false
+
+      - name: 표 굽기
+        run: python3 tools/bake_db.py
+
+      - name: 바뀐 표가 있으면 커밋
+        id: commit
+        run: |
+          git add data/db
+          if git diff --cached --quiet; then
+            echo "바뀐 표 없음"; exit 0
+          fi
+          CHANGED=$(git diff --cached --name-only -- data/db | grep -v 'index.json' | sed 's#data/db/##; s#\.json##' | paste -sd ' ' -)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "DB 굽기: ${CHANGED:-목록}"
+          for i in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+              echo "pushed=1" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+
+      # 이 작업의 토큰으로 올린 커밋은 Pages 다시 올리기가 안 걸릴 수 있어서 직접 요청한다(겹쳐도 해 없음)
+      - name: 사이트 다시 올리기 요청
+        if: steps.commit.outputs.pushed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "요청 실패 - 다음 커밋 때 함께 올라간다"
