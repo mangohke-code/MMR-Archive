@@ -105,6 +105,56 @@
    "points": "ch20.json",
    "v": 1
   },
+  "21": {
+   "model": "map/ch21.glb",
+   "points": "ch21.json",
+   "v": 1
+  },
+  "22": {
+   "model": "map/ch22.glb",
+   "points": "ch22.json",
+   "v": 1
+  },
+  "23": {
+   "model": "map/ch23.glb",
+   "points": "ch23.json",
+   "v": 1
+  },
+  "24": {
+   "model": "map/ch24.glb",
+   "points": "ch24.json",
+   "v": 1
+  },
+  "25": {
+   "model": "map/ch25.glb",
+   "points": "ch25.json",
+   "v": 1
+  },
+  "26": {
+   "model": "map/ch26.glb",
+   "points": "ch26.json",
+   "v": 1
+  },
+  "27": {
+   "model": "map/ch27.glb",
+   "points": "ch27.json",
+   "v": 1
+  },
+  "28": {
+   "model": "map/ch28.glb",
+   "points": "ch28.json",
+   "v": 1
+  },
+  "29": {
+   "model": "map/ch29.glb",
+   "points": "ch29.json",
+   "v": 1
+  },
+  "30": {
+   "model": "map/ch30.glb",
+   "points": "ch30.json",
+   "v": 1
+  },
   "40": {
    "model": "map/ch40.glb",
    "points": "ch40.json",
