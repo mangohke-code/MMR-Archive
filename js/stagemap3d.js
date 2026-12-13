@@ -272,8 +272,16 @@ function homeView(v, data, mode) {
     : new THREE.Vector3(0, -Math.SQRT1_2, Math.SQRT1_2);
   // 맵 모델의 정점 일부(지면 근처 윗면)가 화면 안에 들어오는 가장 가까운 거리.
   // 범위 상자 모서리로 맞추면 상자를 비스듬히 봐서 맵이 작게 잡힌다
-  const pts = v.fitPoints || [];
-  if (!pts.length) pts.push(v.bounds.min.clone(), v.bounds.max.clone());
+  let pts = v.fitPoints || [];
+  // 섬 둘레 물판 · 얼음판처럼 맵 바깥으로 넓게 퍼진 부분은 빼도록, 스테이지 · 유실물 점 범위의 둘레까지만 쓴다
+  const mk = (v.markers || []).map(m => m.pos);
+  if (mk.length > 1) {
+    const b = new THREE.Box3().setFromPoints(mk);
+    const pad = Math.max(Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.35, 30);   // 점이 몇 개뿐인 챕터는 최소 30
+    const near = pts.filter(p => p.x > b.min.x - pad && p.x < b.max.x + pad && p.z > b.min.z - pad && p.z < b.max.z + pad);
+    if (near.length > 50) pts = near;
+  }
+  if (!pts.length) pts = [v.bounds.min.clone(), v.bounds.max.clone()];
   const center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
   center.y = 0;
   const cam = v.camera.clone();
