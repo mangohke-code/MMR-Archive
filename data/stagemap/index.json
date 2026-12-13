@@ -155,14 +155,99 @@
    "points": "ch30.json",
    "v": 1
   },
+  "31": {
+   "model": "map/ch31.glb",
+   "points": "ch31.json",
+   "v": 1
+  },
+  "32": {
+   "model": "map/ch32.glb",
+   "points": "ch32.json",
+   "v": 1
+  },
+  "33": {
+   "model": "map/ch33.glb",
+   "points": "ch33.json",
+   "v": 1
+  },
+  "34": {
+   "model": "map/ch34.glb",
+   "points": "ch34.json",
+   "v": 1
+  },
+  "35": {
+   "model": "map/ch35.glb",
+   "points": "ch35.json",
+   "v": 1
+  },
+  "36": {
+   "model": "map/ch36.glb",
+   "points": "ch36.json",
+   "v": 1
+  },
+  "37": {
+   "model": "map/ch37.glb",
+   "points": "ch37.json",
+   "v": 1
+  },
+  "38": {
+   "model": "map/ch38.glb",
+   "points": "ch38.json",
+   "v": 1
+  },
+  "39": {
+   "model": "map/ch39.glb",
+   "points": "ch39.json",
+   "v": 1
+  },
   "40": {
    "model": "map/ch40.glb",
    "points": "ch40.json",
    "v": 1
   },
+  "41": {
+   "model": "map/ch41.glb",
+   "points": "ch41.json",
+   "v": 1
+  },
+  "42": {
+   "model": "map/ch42.glb",
+   "points": "ch42.json",
+   "v": 1
+  },
+  "43": {
+   "model": "map/ch43.glb",
+   "points": "ch43.json",
+   "v": 1
+  },
+  "44": {
+   "model": "map/ch44.glb",
+   "points": "ch44.json",
+   "v": 1
+  },
+  "45": {
+   "model": "map/ch45.glb",
+   "points": "ch45.json",
+   "v": 1
+  },
   "46": {
    "model": "map/ch46.glb",
    "points": "ch46.json",
+   "v": 1
+  },
+  "47": {
+   "model": "map/ch47.glb",
+   "points": "ch47.json",
+   "v": 1
+  },
+  "48": {
+   "model": "map/ch48.glb",
+   "points": "ch48.json",
+   "v": 1
+  },
+  "49": {
+   "model": "map/ch49.glb",
+   "points": "ch49.json",
    "v": 1
   },
   "50": {
