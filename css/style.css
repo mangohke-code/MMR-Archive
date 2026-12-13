@@ -10766,6 +10766,8 @@
 .smap-tr .smap-btn:not(.active) .smap-eye { opacity: 0.8; }
 .smap-bl { left: 12px; bottom: 12px; }
 .smap-br { right: 12px; bottom: 12px; }
+.smap-zone { left: 60px; bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.smap-zone[hidden] { display: none; }
 .smap-btn {
   min-width: 40px; height: 38px; padding: 0 14px;
   font-size: 15px; font-weight: 700; color: #e6e4f4;

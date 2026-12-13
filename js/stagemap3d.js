@@ -266,15 +266,38 @@ function applyToggles(v) {
 
 // 게임 캠페인 카메라와 같은 방향에서 맵 전체가 들어오게 둔다
 const AZIMUTH_RANGE = THREE.MathUtils.degToRad(40);   // 좌우로 돌 수 있는 각도(게임 카메라 방향 기준 한쪽)
+
+// 스테이지 · 유실물 점이 멀리 떨어진 여러 구역에 나뉜 맵(24챕터 등)은 구역마다 따로 맞춘다.
+// 점끼리 ZONE_GAP 보다 가까우면 같은 구역
+const ZONE_GAP = 150;
+function findZones(markers) {
+  const n = markers.length, group = markers.map((_, i) => i);
+  const root = i => (group[i] === i ? i : (group[i] = root(group[i])));
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = markers[i].pos, b = markers[j].pos;
+      if (Math.hypot(a.x - b.x, a.z - b.z) < ZONE_GAP) group[root(i)] = root(j);
+    }
+  }
+  const map = new Map();
+  markers.forEach((m, i) => { const r = root(i); if (!map.has(r)) map.set(r, []); map.get(r).push(m); });
+  return [...map.values()].sort((a, b) => b.length - a.length);   // 점이 많은 구역 먼저
+}
+
 function homeView(v, data, mode) {
   const cp = (((data && data.modes && data.modes[mode]) || {}).camera || {}).cameraPoint || {};
   const fwd = Array.isArray(cp.forward) ? new THREE.Vector3(...cp.forward).normalize()
     : new THREE.Vector3(0, -Math.SQRT1_2, Math.SQRT1_2);
+  v.homeArgs = [data, mode];
+  v.zones = findZones(v.markers || []);
+  if (!(v.zone < v.zones.length)) v.zone = 0;
+  syncZoneButton(v);
+  const zoneMarks = v.zones.length ? v.zones[v.zone] : [];
   // 맵 모델의 정점 일부(지면 근처 윗면)가 화면 안에 들어오는 가장 가까운 거리.
   // 범위 상자 모서리로 맞추면 상자를 비스듬히 봐서 맵이 작게 잡힌다
   let pts = v.fitPoints || [];
   // 섬 둘레 물판 · 얼음판처럼 맵 바깥으로 넓게 퍼진 부분은 빼도록, 스테이지 · 유실물 점 범위의 둘레까지만 쓴다
-  const mk = (v.markers || []).map(m => m.pos);
+  const mk = zoneMarks.map(m => m.pos);
   if (mk.length > 1) {
     const b = new THREE.Box3().setFromPoints(mk);
     const pad = Math.max(Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.35, 30);   // 점이 몇 개뿐인 챕터는 최소 30
@@ -290,7 +313,7 @@ function homeView(v, data, mode) {
   // 화면에 비친 범위. 탑 · 가시처럼 튀어나온 정점 몇 개에 맞추지 않도록 양끝 1.5% 는 뺀다
   // 스테이지 · 유실물 점은 하나도 빼지 않고 이름표까지 들어오게 조금 더 안쪽(MARK)에 둔다
   const TRIM = 0.015, EDGE = 0.95, MARK = 0.88;
-  const marks = (v.markers || []).map(m => m.pos);
+  const marks = mk;
   const extent = d => {
     cam.position.copy(center).addScaledVector(fwd, -d);
     cam.lookAt(center);
@@ -338,6 +361,22 @@ function homeView(v, data, mode) {
   v.controls.minAzimuthAngle = az - AZIMUTH_RANGE;
   v.controls.maxAzimuthAngle = az + AZIMUTH_RANGE;
   resetView(v);
+}
+
+// 구역 단추: 구역이 둘 이상일 때만 보이고, 누르면 다음 구역으로 시점을 옮긴다
+function syncZoneButton(v) {
+  const b = $('stage-map-zone');
+  if (!b) return;
+  const n = (v && v.zones && v.root) ? v.zones.length : 0;
+  b.hidden = n < 2;
+  const t = b.querySelector('span');
+  if (t) t.textContent = `구역 ${(v.zone || 0) + 1}/${n}`;
+}
+
+function nextZone(v) {
+  if (!v.zones || v.zones.length < 2 || !v.homeArgs) return;
+  v.zone = (v.zone + 1) % v.zones.length;
+  homeView(v, ...v.homeArgs);
 }
 
 function resetView(v) {
@@ -403,6 +442,9 @@ function clearMap(v) {
   v.root = null;
   v.field = null;
   v.home = null;
+  v.zone = 0;
+  v.zones = [];
+  syncZoneButton(v);
   v.labels.innerHTML = '';
   v.markers = [];
   v.renderer.clear();
@@ -461,6 +503,8 @@ function setupButtons() {
   sBtn.addEventListener('click', () => { showStages = !showStages; sync(); });
   iBtn.addEventListener('click', () => { showItems = !showItems; sync(); });
   rBtn.addEventListener('click', () => viewer && resetView(viewer));
+  const zBtn = $('stage-map-zone');
+  if (zBtn) zBtn.addEventListener('click', () => viewer && nextZone(viewer));
 
   // 전체화면: 브라우저 전체화면을 쓰고, 안 되는 곳(아이폰 사파리 등)은 화면을 덮는 칸으로 대신한다
   const host = $('stage-map-view');
