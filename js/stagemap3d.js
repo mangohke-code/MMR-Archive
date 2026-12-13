@@ -277,15 +277,51 @@ function homeView(v, data, mode) {
   const center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
   center.y = 0;
   const cam = v.camera.clone();
-  const fits = d => {
+  cam.aspect = v.camera.aspect;
+  cam.updateProjectionMatrix();
+  // 화면에 비친 범위. 탑 · 가시처럼 튀어나온 정점 몇 개에 맞추지 않도록 양끝 1.5% 는 뺀다
+  // 스테이지 · 유실물 점은 하나도 빼지 않고 이름표까지 들어오게 조금 더 안쪽(MARK)에 둔다
+  const TRIM = 0.015, EDGE = 0.95, MARK = 0.88;
+  const marks = (v.markers || []).map(m => m.pos);
+  const extent = d => {
     cam.position.copy(center).addScaledVector(fwd, -d);
     cam.lookAt(center);
     cam.updateMatrixWorld();
-    return pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.94; });
+    const xs = [], ys = [];
+    for (const p of pts) { const q = p.clone().project(cam); xs.push(q.x); ys.push(q.y); }
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    const k = Math.floor(xs.length * TRIM), j = xs.length - 1 - k;
+    // 점은 MARK 안쪽에 있어야 하므로 EDGE 기준으로 늘려서 맵 범위와 합친다
+    const s = EDGE / MARK;
+    let x0 = xs[k], x1 = xs[j], y0 = ys[k], y1 = ys[j];
+    for (const p of marks) {
+      const q = p.clone().project(cam);
+      x0 = Math.min(x0, q.x * s); x1 = Math.max(x1, q.x * s);
+      y0 = Math.min(y0, q.y * s); y1 = Math.max(y1, q.y * s);
+    }
+    return { x0, x1, y0, y1 };
   };
-  let lo = 5, hi = 600;
-  for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
-  const dist = hi;
+  const fitDist = () => {
+    let lo = 5, hi = 600;
+    for (let k = 0; k < 24; k++) {
+      const mid = (lo + hi) / 2, e = extent(mid);
+      if (Math.max(-e.x0, e.x1, -e.y0, e.y1) < EDGE) hi = mid; else lo = mid;
+    }
+    return hi;
+  };
+  // 거리를 맞추고 → 화면에 비친 범위가 가운데 오게 바닥을 따라 옮기기를 몇 번 되풀이
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const ahead = new THREE.Vector3(fwd.x, 0, fwd.z).normalize();
+  const sinPitch = Math.max(0.2, -fwd.y);
+  const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  let dist = fitDist();
+  for (let it = 0; it < 4; it++) {
+    const e = extent(dist);
+    const cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
+    center.addScaledVector(right, cx * dist * half * cam.aspect);
+    center.addScaledVector(ahead, cy * dist * half / sinPitch);
+    dist = fitDist();
+  }
   v.home = { target: center.clone(), pos: center.clone().addScaledVector(fwd, -dist) };
   v.controls.minDistance = 10;
   v.controls.maxDistance = dist * 1.15;
