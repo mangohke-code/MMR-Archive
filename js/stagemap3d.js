@@ -149,6 +149,23 @@ function toUnlit(mesh, lightmaps, base, ver) {
       side: m.side,
       depthWrite: m.depthWrite,
     });
+    const shader = String(ud.unityShader || '');
+    if (shader.includes('AddBloom')) {
+      // 빛줄기: 게임에서는 더해 그리는 재질이라 그대로 그리면 검게 나온다
+      b.color.setRGB(1, 1, 1);
+      b.blending = THREE.AdditiveBlending;
+      b.transparent = true;
+      b.depthWrite = false;
+      b.opacity = 0.6;
+      m.dispose();
+      return b;
+    }
+    if (shader.includes('Stylized Water')) {
+      // 물: 반투명이라 아래 바닥이 비쳐 보인다
+      b.transparent = true;
+      b.opacity = 0.4;
+      b.depthWrite = false;
+    }
     if (ud.lightmap) {
       const key = ud.lightmap;
       if (!lightmaps.has(key)) {
