@@ -133,9 +133,9 @@
       container.innerHTML = '';
       return;
     }
-    // 최근 열 줄 높이만큼만 보이고 나머지는 목록 안에서 스크롤해서 본다.
-    // 줄마다 높이가 달라서(여러 줄짜리 내용) 열한 번째 줄 위치로 높이를 잰다.
-    const SHOW = 10;
+    // 최근 다섯 줄 높이만큼만 보이고 나머지는 목록 안에서 스크롤해서 본다.
+    // 줄마다 높이가 달라서(여러 줄짜리 내용) 여섯 번째 줄 위치로 높이를 잰다.
+    const SHOW = 5;
     const row = item => `
       <div class="update-log-item">
         <span class="update-log-date">${formatLogDate(item.date)}</span>
