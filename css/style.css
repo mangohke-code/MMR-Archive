@@ -9259,7 +9259,7 @@
   #main-side .section-title { font-size: 16px; margin-bottom: 10px; }
   #main-side .section-title::after { content: none; }
   /* 업데이트 내역: 점으로 이은 세로 타임라인 */
-  #main-side #update-log-list { gap: 0; padding-left: 14px; }
+  #main-side #update-log-list { gap: 0; padding-left: 18px; margin-left: -4px; }  /* 스크롤 목록이 왼쪽 밖을 잘라서 점 테두리가 들어갈 4px 을 더 둔다 */
   /* 세로선은 줄마다 그린다 - 목록이 스크롤되면 목록에 붙인 선은 보이는 높이까지만 그려진다 */
   #main-side .update-log-item::after { content: ''; position: absolute; left: -11px; top: 0; bottom: 0; width: 2px; background: var(--border-subtle); }
   #main-side .update-log-item:first-child::after { top: 13px; }
