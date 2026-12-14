@@ -594,12 +594,17 @@
     padding-top: 2rem;
   }
 
+  /* 최근 열 줄 높이까지만 보이고 나머지는 안에서 스크롤(높이는 main.js renderUpdateLog) */
   #update-log-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
     position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
+  #update-log-list.is-spoiler { overflow: hidden; }
 
   /* 업데이트 내역 가리기(main.js renderUpdateLog). 기념품 설명처럼 흐림만 건다 -
      transition 은 걸지 않는다(처음 그릴 때 흐림이 서서히 올라가는 동안 글자가 읽힌다).
@@ -9255,9 +9260,13 @@
   #main-side .section-title::after { content: none; }
   /* 업데이트 내역: 점으로 이은 세로 타임라인 */
   #main-side #update-log-list { gap: 0; padding-left: 14px; }
-  #main-side #update-log-list::before { content: ''; position: absolute; left: 3px; top: 6px; bottom: 6px; width: 2px; background: var(--border-subtle); }
+  /* 세로선은 줄마다 그린다 - 목록이 스크롤되면 목록에 붙인 선은 보이는 높이까지만 그려진다 */
+  #main-side .update-log-item::after { content: ''; position: absolute; left: -11px; top: 0; bottom: 0; width: 2px; background: var(--border-subtle); }
+  #main-side .update-log-item:first-child::after { top: 13px; }
+  #main-side .update-log-item:last-child::after { bottom: auto; height: 13px; }
+  #main-side .update-log-item:only-child::after { content: none; }
   #main-side .update-log-item { position: relative; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 0; }
-  #main-side .update-log-item::before { content: ''; position: absolute; left: -15px; top: 13px; width: 8px; height: 8px; border-radius: 50%;
+  #main-side .update-log-item::before { content: ''; position: absolute; z-index: 1; left: -15px; top: 13px; width: 8px; height: 8px; border-radius: 50%;
     background: var(--accent); box-shadow: 0 0 0 3px var(--bg-panel); }
   #main-side .update-log-date, #main-side .update-log-note { font-size: 13px; }
   #main-side #link-list { flex-direction: column; gap: 8px; }

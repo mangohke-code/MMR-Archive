@@ -133,32 +133,27 @@
       container.innerHTML = '';
       return;
     }
-    // 내역이 길어지면 첫 화면을 다 잡아먹는다. 최근 다섯 줄만 두고 더보기를 누를 때마다
-    // 다섯 줄씩 더 연다. 끝까지 열면 버튼이 접기로 바뀌고, 누르면 처음 다섯 줄로 돌아간다.
-    const STEP = 5;
-    const row = (item, i) => `
-      <div class="update-log-item${i >= STEP ? ' hidden' : ''}">
+    // 최근 열 줄 높이만큼만 보이고 나머지는 목록 안에서 스크롤해서 본다.
+    // 줄마다 높이가 달라서(여러 줄짜리 내용) 열한 번째 줄 위치로 높이를 잰다.
+    const SHOW = 10;
+    const row = item => `
+      <div class="update-log-item">
         <span class="update-log-date">${formatLogDate(item.date)}</span>
         <span class="update-log-note">${item.note || ''}</span>
       </div>`;
-    container.innerHTML = log.map(row).join('')
-      + (log.length > STEP ? '<button type="button" class="update-log-more" aria-expanded="false"></button>' : '');
-
-    const more = container.querySelector('.update-log-more');
-    if (more) {
-      const rows = [...container.querySelectorAll('.update-log-item')];
-      let shown = STEP;
-      const sync = () => {
-        rows.forEach((r, i) => r.classList.toggle('hidden', i >= shown));
-        const left = rows.length - shown;
-        more.setAttribute('aria-expanded', String(left <= 0));
-        more.innerHTML = left > 0 ? `더보기 <em>${left}</em>` : '접기';
+    container.innerHTML = log.map(row).join('');
+    container.style.maxHeight = '';
+    if (updateLogFit) updateLogFit.disconnect();
+    updateLogFit = null;
+    if (log.length > SHOW) {
+      const cut = container.querySelectorAll('.update-log-item')[SHOW];
+      const fit = () => {
+        // 화면에 없으면(다른 탭) 0 이 나온다 - 보일 때 다시 잰다
+        if (cut.offsetTop > 0) container.style.maxHeight = cut.offsetTop + 'px';
       };
-      more.addEventListener('click', () => {
-        shown = shown >= rows.length ? STEP : Math.min(rows.length, shown + STEP);
-        sync();
-      });
-      sync();
+      updateLogFit = new ResizeObserver(fit);
+      updateLogFit.observe(container);
+      fit();
     }
 
     // 내역에 새 니케 · 보스 · 기념품 이름이 그대로 적혀 스포일러가 된다. 처음에는 흐리게 가리고
@@ -179,6 +174,7 @@
   }
 
   let updateLogRevealed = false;
+  let updateLogFit = null;
 
   // 카드 구석에 찍는 기록 번호(예: PU-2026-1008). 시작일에서 만든다. 꾸밈용이라
   // 날짜가 없으면 그냥 안 찍는다.
