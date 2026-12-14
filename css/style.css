@@ -594,7 +594,7 @@
     padding-top: 2rem;
   }
 
-  /* 최근 열 줄 높이까지만 보이고 나머지는 안에서 스크롤(높이는 main.js renderUpdateLog) */
+  /* 최근 다섯 줄 높이까지만 보이고 나머지는 안에서 스크롤(높이는 main.js renderUpdateLog) */
   #update-log-list {
     display: flex;
     flex-direction: column;
