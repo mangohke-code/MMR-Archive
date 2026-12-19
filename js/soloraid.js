@@ -41,13 +41,21 @@
     return `<div class="soloraid-item-weak code-${code}" data-tooltip="약점 ${code}">${inner}</div>`;
   }
 
+  // 목록 칸은 166px 라 원본(1000px 안팎 PNG) 대신 작은 그림을 쓴다(tools/make_boss_thumbs.py).
+  // 아직 안 만든 새 보스는 작은 그림이 없으니 원본으로 바꿔 부른다.
+  function bossThumbHtml(url, name) {
+    const thumb = url.replace(/((?:^|\/)img\/boss\/[^/]+\/)full_([^/]+)\.png$/i, '$1thumb_$2.webp');
+    const back = thumb === url ? '' : ` data-full="${url}" onerror="this.onerror=null;this.src=this.dataset.full"`;
+    return `<img src="${thumb}" alt="${name}" loading="lazy" decoding="async"${back}>`;
+  }
+
   function soloRaidItemHtml(item) {
     const idx = allSoloRaidData.indexOf(item);
     const imgUrl = item['보스 이미지'];
     return `
       <div class="soloraid-item" data-idx="${idx}" onclick="selectBoss(allSoloRaidData[${idx}])">
         <div class="soloraid-item-img">
-          ${imgUrl ? `<img src="${imgUrl}" alt="${item['보스']}">` : item['보스']}
+          ${imgUrl ? bossThumbHtml(imgUrl, item['보스']) : item['보스']}
           ${weaknessIconHtml(item)}
         </div>
         <div class="soloraid-item-text">
