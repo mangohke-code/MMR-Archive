@@ -14,6 +14,7 @@
 - 한 표라도 못 받으면 아무 파일도 고치지 않고 실패로 끝난다. 빈 표로 덮어써서 사이트가 비는 일을 막는다.
 """
 
+import gzip
 import hashlib
 import json
 import os
@@ -55,11 +56,16 @@ def config():
 
 
 def get(url, key, attempts=3):
-    req = urllib.request.Request(url, headers={'apikey': key, 'Authorization': 'Bearer ' + key})
+    # 압축해서 받는다 - 한 번 구울 때 Supabase 전송량이 0.78MB 에서 0.09MB 로 준다(urllib 은 직접 풀어야 한다)
+    req = urllib.request.Request(url, headers={
+        'apikey': key, 'Authorization': 'Bearer ' + key, 'Accept-Encoding': 'gzip'})
     for i in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.load(r)
+                body = r.read()
+                if r.headers.get('Content-Encoding') == 'gzip':
+                    body = gzip.decompress(body)
+                return json.loads(body)
         except Exception as e:   # 잠깐 끊긴 것은 다시 시도한다
             if i == attempts - 1:
                 raise
