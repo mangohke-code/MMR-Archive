@@ -1302,6 +1302,16 @@ const VISIT_SESSION_KEY = 'mmr_visit_session';
 
 const OWNER_KEY = 'nikke-owner';
 
+// 방문 기록에 남길 기기 종류. '모바일'(태블릿 포함) 또는 'PC' 둘 중 하나만 남긴다(기종·브라우저 이름은 남기지 않는다).
+// 아이패드는 자기를 맥이라고 알려서 터치 지점 수로 가린다(맥은 0).
+function visitDevice() {
+  const ua = navigator.userAgent || '';
+  if (navigator.userAgentData && navigator.userAgentData.mobile) return '모바일';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '모바일';
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return '모바일';
+  return 'PC';
+}
+
 function logVisit() {
   try {
     // 로컬 개발 중에는 기록하지 않는다
@@ -1339,10 +1349,17 @@ function logVisit() {
     try { 시간대 = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { /* 무시 */ }
     try { 언어 = navigator.language || null; } catch (e) { /* 무시 */ }
 
+    let 기기 = null;
+    try { 기기 = visitDevice(); } catch (e) { /* 무시 */ }
+
     // 응답을 기다리지 않는다 — 화면 표시를 막지 않도록.
     // 세션 표시는 기록에 성공했을 때만 남긴다. 먼저 표시해 두면 한 번 실패했을 때
     // 그 세션은 새로고침해도 영영 다시 시도하지 않아 통째로 누락된다.
-    supabaseClient.from('방문_기록').insert({ 세션, 유입, 시간대, 언어, 본인 }).then(
+    const row = { 세션, 유입, 시간대, 언어, 본인 };
+    const send = r => supabaseClient.from('방문_기록').insert(r);
+    // 표에 기기 칸이 없거나 쓸 권한이 없으면 그 칸만 빼고 다시 보낸다(방문 자체는 빠지지 않게).
+    const noColumn = res => res && res.error && ['PGRST204', '42703', '42501'].includes(res.error.code);
+    send({ ...row, 기기 }).then(res => (noColumn(res) ? send(row) : res)).then(
       res => {
         if (res && res.error) return;
         try { sessionStorage.setItem(VISIT_SESSION_KEY, 세션); } catch (e) { /* 저장 실패는 무시 */ }
