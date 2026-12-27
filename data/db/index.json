@@ -10,7 +10,7 @@
   ],
   "픽업_기록": [
    "pickup.json",
-   "be60cde94428"
+   "3ab91daf6a62"
   ],
   "유니크_코스튬": [
    "costume.json",
@@ -22,7 +22,7 @@
   ],
   "IMG_니케": [
    "img-nikke.json",
-   "405130f25161"
+   "b3f54f84ff21"
   ],
   "IMG_아이콘": [
    "img-icon.json",
@@ -34,7 +34,7 @@
   ],
   "메인_업데이트": [
    "main-update.json",
-   "d8f9ed7836b7"
+   "8612af796022"
   ],
   "메인_이벤트": [
    "main-event.json",
@@ -53,5 +53,5 @@
    "fa6e3ff911bc"
   ]
  },
- "baked": "2026-12-27T10:36:15Z"
+ "baked": "2026-12-27T16:57:28Z"
 }
