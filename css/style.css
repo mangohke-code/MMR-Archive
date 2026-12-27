@@ -4741,7 +4741,7 @@
     flex-wrap: wrap;
   }
 
-  #stage-back-btn {
+  :is(#stage-back-btn, #stage-part-back) {
     font-size: 13px;
     padding: 6px 12px;
     border-radius: var(--radius-md);
@@ -4752,7 +4752,7 @@
     transition: all 0.2s;
   }
 
-  #stage-back-btn:hover {
+  :is(#stage-back-btn, #stage-part-back):hover {
     color: var(--text-heading);
     border-color: var(--border-strong);
   }
@@ -6625,7 +6625,7 @@
   .anim-btn, .mode-btn, .update-log-more, .costume-scroll-btn,
   .scroll-btn, .l2d-bar-btn, .sr3d-btn:not(.soloraid-anim-btn),
   #theme-toggle, #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-  #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn {
+  #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back) {
     background: var(--btn-bg);
     border-color: var(--border-card);
     box-shadow: var(--btn-shadow);
@@ -6644,7 +6644,7 @@
   .sr3d-btn:not(.soloraid-anim-btn):hover,
   #theme-toggle:hover, #pickup-filter-toggle:hover, #pickup-filter-reset:hover,
   #pickup-calendar-today:hover, #codex-survey-btn:hover, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):hover,
-  #stage-back-btn:hover {
+  :is(#stage-back-btn, #stage-part-back):hover {
     background: var(--btn-bg-hover);
     border-color: var(--border-strong);
     box-shadow: var(--btn-shadow-hover);
@@ -6661,7 +6661,7 @@
   .sr3d-btn:not(.soloraid-anim-btn):active,
   #theme-toggle:active, #pickup-filter-toggle:active, #pickup-filter-reset:active,
   #pickup-calendar-today:active, #codex-survey-btn:active, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):active,
-  #stage-back-btn:active {
+  :is(#stage-back-btn, #stage-part-back):active {
     transform: translateY(0);
     box-shadow: var(--btn-shadow);
   }
@@ -6750,7 +6750,7 @@
   .anim-btn, .mode-btn, .update-log-more, .costume-scroll-btn,
   .scroll-btn, .l2d-bar-btn, .sr3d-btn:not(.soloraid-anim-btn),
   #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-  #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn,
+  #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back),
   #contact-send, #survey-confirm-btn, .spoiler-reveal-btn {
     --btn-cut: 7px;
     border-radius: var(--btn-cut) 0 var(--btn-cut) 0;
@@ -6770,7 +6770,7 @@
     .anim-btn, .mode-btn, .update-log-more, .costume-scroll-btn,
     .scroll-btn, .l2d-bar-btn, .sr3d-btn:not(.soloraid-anim-btn),
     #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-    #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn,
+    #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back),
     #contact-send, #survey-confirm-btn, .spoiler-reveal-btn {
       border-radius: 0;
       clip-path: polygon(var(--btn-cut) 0, 100% 0, 100% calc(100% - var(--btn-cut)),
@@ -6939,7 +6939,7 @@
   .survey-all-btn, #survey-global-btns .survey-global-btn,
   .mode-btn:not(.active), .update-log-more, #theme-toggle, #pickup-filter-toggle,
   #pickup-filter-reset, #pickup-calendar-today, #codex-survey-btn,
-  :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):not(.active), #stage-back-btn {
+  :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):not(.active), :is(#stage-back-btn, #stage-part-back) {
     background: var(--sheen) var(--sheen-x) 0 / 250% 100% no-repeat, var(--btn-bg);
     transition: border-color 0.18s, box-shadow 0.18s, color 0.18s, transform 0.12s,
                 --sheen-x 0.35s ease-out;
@@ -6952,7 +6952,7 @@
   #survey-global-btns .survey-global-btn:hover,
   .mode-btn:not(.active):hover, .update-log-more:hover, #theme-toggle:hover,
   #pickup-filter-toggle:hover, #pickup-filter-reset:hover, #pickup-calendar-today:hover,
-  #codex-survey-btn:hover, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):not(.active):hover, #stage-back-btn:hover {
+  #codex-survey-btn:hover, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn):not(.active):hover, :is(#stage-back-btn, #stage-part-back):hover {
     --sheen-x: 0%;
     background: var(--sheen) var(--sheen-x) 0 / 250% 100% no-repeat, var(--btn-bg-hover);
   }
@@ -7775,7 +7775,7 @@
       .year-nav-btn, .filter-chip:not(.overspec), .survey-chip, .survey-all-btn, .anim-btn,
       .mode-btn, .update-log-more, .costume-scroll-btn, .scroll-btn, .l2d-bar-btn,
       .sr3d-btn:not(.soloraid-anim-btn), #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-      #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn, #link-list a, #pickup-calendar-all,
+      #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back), #link-list a, #pickup-calendar-all,
       #pickup-calendar-strict, #sr3d-bar button, #sr3d-rail button, .l2d-tabs button, .l2d-side-toggle, #codex-spine-nav button):not(.active):not([aria-expanded="true"]) {
     color: var(--text-body);
   }
@@ -7785,7 +7785,7 @@
         .year-nav-btn, .filter-chip:not(.overspec), .survey-chip, .survey-all-btn, .anim-btn,
         .mode-btn, .update-log-more, .costume-scroll-btn, .scroll-btn, .l2d-bar-btn,
         .sr3d-btn:not(.soloraid-anim-btn), #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-        #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn, #link-list a, #pickup-calendar-all,
+        #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back), #link-list a, #pickup-calendar-all,
         #pickup-calendar-strict, #sr3d-bar button, #sr3d-rail button, .l2d-tabs button, .l2d-side-toggle, #codex-spine-nav button):not(.active):not([aria-expanded="true"]):not(:disabled):not([disabled]):hover {
       color: var(--accent-strong);
       border-color: var(--border-accent);
@@ -7805,7 +7805,7 @@
       .year-nav-btn, .filter-chip, .survey-chip, .survey-all-btn, .anim-btn,
       .mode-btn, .update-log-more, .costume-scroll-btn, .scroll-btn, .l2d-bar-btn,
       .sr3d-btn:not(.soloraid-anim-btn), #pickup-filter-toggle, #pickup-filter-reset, #pickup-calendar-today,
-      #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), #stage-back-btn, #link-list a, #pickup-calendar-all,
+      #codex-survey-btn, :is(#soloraid-sort-btn, #soloraid-order-btn, #pickup-order-btn, #costume-order-btn, #contact-order-btn, #soloraid-order-drawer-btn), :is(#stage-back-btn, #stage-part-back), #link-list a, #pickup-calendar-all,
       #pickup-calendar-strict, #sr3d-bar button, #sr3d-rail button, .l2d-tabs button, .l2d-side-toggle, #codex-spine-nav button):active {
     transform: translateY(0);
   }
@@ -9488,7 +9488,7 @@
   #stage-chapter-title .sct-meta em b { font-size: 16px; font-weight: 800; color: var(--accent); margin-left: 2px; }
   #stage-chapter-title .sct-meta em.is-ex { background: var(--status-warn-bg); box-shadow: inset 0 0 0 1px var(--status-warn-border); }
   #stage-chapter-title .sct-meta em.is-ex b { color: var(--status-warn-text); }
-  #stage-back-btn { font-size: 15px; padding: 8px 14px; }
+  :is(#stage-back-btn, #stage-part-back) { font-size: 15px; padding: 8px 14px; }
   #stage-detail .mode-btn { font-size: 17px; padding: 9px 24px; }
 
   /* 표: 표준 판에 담는다. 머리글은 노말(푸른) · 하드(붉은) 색을 그대로 쓴다 */
@@ -9539,6 +9539,39 @@
     #stage-table tbody tr:nth-child(even) td, #stage-table .stage-row-ex td { background: none; }
   }
 
+  /* ===== 1부 · 2부 (사용자 요청, 2026-12-27) =====
+     첫 화면의 큰 카드 두 장. 카드 모양은 챕터 카드와 같고 그림 칸만 크다. */
+  #stage-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 40px; }
+  .part-card { display: block; width: 100%; padding: 0; border: 0; font: inherit; color: inherit; text-align: left; }
+  .part-card .chapter-img { display: block; height: 440px;
+    background: repeating-linear-gradient(90deg, rgba(160, 145, 255, 0.09) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(0deg, rgba(160, 145, 255, 0.09) 0 1px, transparent 1px 44px),
+      linear-gradient(140deg, #35305c, #171428 70%); }
+  .part-strips { position: absolute; inset: 0; display: flex; gap: 2px; }
+  .part-strips img { flex: 1 1 0; width: 0; min-width: 0; }
+  .part-card:not(.is-soon) .chapter-img .chapter-label.is-l1 { padding: 110px 28px 24px; column-gap: 20px; }
+  .part-card .chapter-label.is-l1 .cl-ch { font-size: 17px; }
+  .part-card .chapter-label.is-l1 .cl-no { font-family: inherit; font-size: 76px; }
+  .part-card .chapter-label.is-l1 .cl-name { font: 700 24px ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .1em; padding: 4px 0 6px 20px; }
+  .part-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  /* 챕터 목록 머리 줄: [뒤로] | 1부 · 챕터 범위 */
+  #stage-part-head { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+  #stage-part-title { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  #stage-part-title .sct-no { font-size: 38px; font-weight: 800; line-height: 1; color: var(--text-heading); }
+  #stage-part-title .part-range { padding-left: 16px; border-left: 3px solid var(--gold); font: 700 18px/38px ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .12em; color: var(--accent); }
+  @media (max-width: 640px) {
+    #stage-parts { grid-template-columns: 1fr; gap: 18px; margin-top: 22px; }
+    .part-card .chapter-img { height: auto; aspect-ratio: 16 / 10; }
+    .part-card:not(.is-soon) .chapter-img .chapter-label.is-l1 { padding: 60px 16px 14px; column-gap: 14px; }
+    .part-card .chapter-label.is-l1 .cl-ch { font-size: 14px; }
+    .part-card .chapter-label.is-l1 .cl-no { font-size: 50px; }
+    .part-card .chapter-label.is-l1 .cl-name { font-size: 17px; letter-spacing: .06em; padding-left: 14px; }
+    #stage-part-head { gap: 12px; margin-bottom: 18px; }
+    #stage-part-title { gap: 12px; }
+    #stage-part-title .sct-no { font-size: 30px; }
+    #stage-part-title .part-range { padding-left: 12px; line-height: 30px; font-size: 15px; letter-spacing: .06em; }
+  }
+
   /* ===== 스테이지 상세 머리 줄 정리 (사용자 지적, 2026-10-26) =====
      뒤로 가기 · 제목 · 개수 칩 · 난이도 단추가 글자 기준선 · 가운데 · 높이가 제각각이라 흩어져 보였다.
      한 줄 판 안에 [목록] | 큰 번호 + CHAPTER/이름 | 개수 칩 · 노말/하드 붙은 단추 로 나란히, 모두 세로 가운데. */
@@ -9559,7 +9592,7 @@
     background-repeat: no-repeat;
     box-shadow: inset 0 1px 0 var(--vinyl-edge), inset 0 0 0 1px var(--border-strong), var(--shadow-card);
   }
-  #stage-back-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 15px; }
+  :is(#stage-back-btn, #stage-part-back) { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 15px; }
   #stage-chapter-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
   #stage-chapter-title .sct-no { font: 800 48px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: var(--text-heading);
     padding-right: 14px; border-right: 3px solid var(--gold); }
@@ -9585,8 +9618,8 @@
 
   @media (max-width: 640px) {
     #stage-detail-header { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 10px 12px; }
-    #stage-back-btn { height: 38px; padding: 0 12px; }
-    #stage-back-btn span { display: none; }
+    :is(#stage-back-btn, #stage-part-back) { height: 38px; padding: 0 12px; }
+    :is(#stage-back-btn, #stage-part-back) span { display: none; }
     #stage-chapter-title { gap: 10px; }
     #stage-chapter-title .sct-no { font-size: 34px; padding-right: 10px; }
     #stage-chapter-title .sct-en { font-size: 11px; }

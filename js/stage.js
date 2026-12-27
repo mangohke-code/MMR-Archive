@@ -1,5 +1,7 @@
   let allStageData = [];
   let currentChapter = null;
+  let currentPart = null;        // 열어 둔 부(1 · 2). 첫 화면이면 null
+  let partListScroll = 0;        // 챕터를 열기 전 목록의 스크롤 자리
   let currentMode = 'normal';
   let allChapImgData = [];
   let stageIconImgData = {};
@@ -17,7 +19,8 @@
   function initStage(data) {
     if (!data || data.length === 0) return;
     allStageData = data;
-    renderChapterGrid(data);
+    renderStageParts();
+    if (currentPart) renderChapterGrid();
     fillPenaltyChapters();
   }
 
@@ -166,14 +169,81 @@
       + `<span class="cl-name">${chapName || ''}</span></div>`;
   }
 
-  // 스테이지 정보가 있는 가장 최근 챕터(맨 위에 크게 둔다)
-  function latestOpenChapter(chapters) {
-    const open = chapters.filter(ch => String(ch) !== '0' && hasStageData(ch));
-    return open.length ? open[open.length - 1] : null;
+  // ===== 1부 · 2부 (사용자 요청, 2026-12-27) =====
+  // 첫 화면은 패널티 계산기 + 큰 카드 두 장. 카드를 누르면 그 부의 챕터 목록이 열린다.
+  // 50챕터가 1부 마지막이고, 그 뒤 챕터는 표에 올라오면 저절로 2부에 들어간다.
+  const PART1_LAST = 50;
+  const partOfChapter = ch => (Number(ch) > PART1_LAST ? 2 : 1);
+  const chaptersOfPart = part => getDisplayChapterList().filter(ch => partOfChapter(ch) === part);
+  const pad2 = ch => String(ch).padStart(2, '0');
+
+  function partRangeText(part) {
+    const list = chaptersOfPart(part);
+    if (!list.length) return 'COMING SOON';
+    return `CHAPTER ${pad2(list[0])}` + (list.length > 1 ? ` – ${pad2(list[list.length - 1])}` : '');
   }
 
-  function renderChapterGrid(data) {
-    const chapters = getDisplayChapterList();
+  function renderStageParts() {
+    // 카드 그림은 그 부의 챕터 그림을 처음부터 끝까지 고르게 다섯 장 뽑아 세로로 나눠 넣는다
+    const strips = part => {
+      const urls = chaptersOfPart(part)
+        .map(ch => (allChapImgData.find(c => String(c['챕터']) === String(ch)) || {})['이미지']).filter(Boolean);
+      const n = Math.min(5, urls.length);
+      return Array.from({ length: n }, (_, i) => urls[n > 1 ? Math.round(i * (urls.length - 1) / (n - 1)) : 0])
+        .map(u => `<img src="${u}" alt="" onerror="this.remove()">`).join('');
+    };
+    document.getElementById('stage-parts').innerHTML = [1, 2].map(part => `
+      <button type="button" class="chapter-card part-card" data-part="${part}">
+        <span class="chapter-img">
+          <span class="part-strips">${strips(part)}</span>
+          <span class="chapter-label is-l1"><span class="cl-ch">PART ${part}</span><span class="cl-no">${part}부</span>`
+          + `<span class="cl-name">${partRangeText(part)}</span></span>
+        </span>
+      </button>`).join('');
+  }
+
+  // 첫 화면 · 챕터 목록 · 챕터 상세 가운데 하나만 보인다
+  function showStageView(view) {
+    const show = (id, on) => {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden', !on);
+      el.classList.toggle('fade-in', on);
+    };
+    show('stage-penalty', view === 'parts');
+    show('stage-parts', view === 'parts');
+    show('stage-part-head', view === 'list');
+    show('chapter-grid-zero', view === 'list' && currentPart === 1);
+    show('chapter-grid', view === 'list');
+    show('stage-detail', view === 'detail');
+  }
+
+  function openStagePart(part) {
+    currentPart = part;
+    document.getElementById('stage-part-title').innerHTML =
+      `<b class="sct-no">${part}부</b>`
+      + (chaptersOfPart(part).length ? `<span class="part-range">${partRangeText(part)}</span>` : '');
+    renderChapterGrid();
+    showStageView('list');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    pushInTabState('stage-part');
+  }
+
+  function closeStagePart() {
+    currentPart = null;
+    showStageView('parts');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function closeStageChapter() {
+    currentChapter = null;
+    showStageView('list');
+    notifyStageView();
+    // 브라우저가 뒤로 가기에 맞춰 스크롤을 되돌린 뒤에 보던 자리로 맞춘다
+    requestAnimationFrame(() => window.scrollTo({ top: partListScroll, behavior: 'instant' }));
+  }
+
+  function renderChapterGrid() {
+    const chapters = chaptersOfPart(currentPart);
 
     const makeCard = (ch) => {
       const chapImg = allChapImgData.find(c => String(c['챕터']) === String(ch));
@@ -190,9 +260,9 @@
       `;
     };
 
-    // 맨 위: 프롤로그(챕터 0)와 가장 최근 챕터를 크게 나란히. 아래 그리드에는 챕터 0 만 빼고 전부(최근 챕터도 같이 - 사용자 요청, 2026-10-26)
-    const latest = latestOpenChapter(chapters);
+    // 1부 맨 위: 프롤로그(챕터 0)와 마지막 챕터를 크게 나란히. 아래 그리드에는 챕터 0 만 빼고 전부(마지막 챕터도 같이 - 사용자 요청, 2026-10-26)
     const zeroChapters = chapters.filter(ch => String(ch) === '0');
+    const lastChapters = chapters.filter(ch => Number(ch) === PART1_LAST);
     const restChapters = chapters.filter(ch => String(ch) !== '0');
     const feature = (ch, en, ko) => `
       <div class="chapter-feature">
@@ -200,8 +270,8 @@
         ${makeCard(ch)}
       </div>`;
 
-    // 맨 뒤에 예고 카드 한 장. 다음 챕터 자리를 비워 두는 표시라 누르지는 않는다.
-    const comingSoon = `
+    // 2부 맨 뒤에 예고 카드 한 장. 다음 챕터 자리를 비워 두는 표시라 누르지는 않는다.
+    const comingSoon = currentPart !== 2 ? '' : `
       <div class="chapter-card is-locked is-soon">
         <div class="chapter-img">
           <div class="chapter-label">COMING SOON</div>
@@ -211,22 +281,16 @@
 
     document.getElementById('chapter-grid-zero').innerHTML =
       zeroChapters.map(ch => feature(ch, 'PROLOGUE', '이야기의 시작')).join('')
-      + (latest !== null ? feature(latest, 'LATEST', '최근 업데이트') : '');
+      + lastChapters.map(ch => feature(ch, 'FINALE', '마지막 이야기')).join('');
     document.getElementById('chapter-grid').innerHTML = restChapters.map(makeCard).join('') + comingSoon;
   }
 
   function selectChapter(chapter, direction = null) {
+    if (currentChapter === null) partListScroll = window.scrollY;
     currentChapter = chapter;
-
-    // 챕터 그리드 숨기고 상세 표시
-    const grid = document.getElementById('chapter-grid');
-    const gridZero = document.getElementById('chapter-grid-zero');
-    const detail = document.getElementById('stage-detail');
-    grid.classList.add('hidden');
-    gridZero.classList.add('hidden');
-    document.getElementById('stage-penalty').classList.add('hidden');
-    detail.classList.remove('hidden');
-    detail.classList.add('fade-in');
+    currentPart = partOfChapter(chapter);
+    showStageView('detail');
+    pushInTabState('stage-chapter');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     const chapImg = allChapImgData.find(c => String(c['챕터']) === String(chapter));
@@ -264,7 +328,7 @@
   function renderChapterNav(direction = null) {
     // 옆칸에는 아직 스테이지가 없는 챕터도 보여준다(자물쇠 표시). 그래서 스테이지 기준이
     // 아니라 카드 그리드와 같은 전체 목록을 쓴다.
-    const chapters = getDisplayChapterList();
+    const chapters = chaptersOfPart(currentPart);   // 넘기기는 같은 부 안에서만
     const idx = chapters.findIndex(ch => String(ch) === String(currentChapter));
 
     const prevCh = idx > 0 ? chapters[idx - 1] : null;
@@ -304,10 +368,11 @@
 
     prevEl.innerHTML = makeNavContent(prevCh);
     currEl.innerHTML = makeNavContent(currentChapter);
-    nextEl.innerHTML = isLast ? makeNavContent(null, true) : makeNavContent(nextCh);
+    // 1부 마지막 뒤에는 아무것도 없고, 2부 마지막 뒤에는 예고 칸을 둔다
+    nextEl.innerHTML = isLast ? (currentPart === 2 ? makeNavContent(null, true) : '') : makeNavContent(nextCh);
 
     prevEl.style.visibility = prevCh !== null ? 'visible' : 'hidden';
-    nextEl.style.visibility = 'visible';
+    nextEl.style.visibility = isLast && currentPart !== 2 ? 'hidden' : 'visible';
 
     // 잠긴 챕터 칸은 눌러도 반응하지 않는다 (커서/호버도 같이 죽인다)
     prevEl.classList.toggle('is-locked', prevCh !== null && !hasStageData(prevCh));
@@ -315,7 +380,7 @@
   }
 
   function navigateChapter(direction) {
-    const chapters = getDisplayChapterList();
+    const chapters = chaptersOfPart(currentPart);
     const idx = chapters.findIndex(ch => String(ch) === String(currentChapter));
     const newIdx = idx + direction;
     if (newIdx < 0 || newIdx >= chapters.length) return;
@@ -524,18 +589,24 @@
     document.getElementById('chapter-grid-zero').addEventListener('click', handleChapterCardClick);
     document.getElementById('chapter-grid').addEventListener('click', handleChapterCardClick);
 
+    document.getElementById('stage-parts').addEventListener('click', e => {
+      const card = e.target.closest('.part-card');
+      if (card) openStagePart(Number(card.dataset.part));
+    });
+
+    // 화면의 뒤로 단추와 브라우저 뒤로 가기는 같은 뜻이다: 상세 -> 챕터 목록 -> 1부 · 2부, 한 번에 한 단계
     document.getElementById('stage-back-btn').addEventListener('click', () => {
-      const grid = document.getElementById('chapter-grid');
-      const gridZero = document.getElementById('chapter-grid-zero');
-      const detail = document.getElementById('stage-detail');
-      detail.classList.add('hidden');
-      grid.classList.remove('hidden');
-      gridZero.classList.remove('hidden');
-      document.getElementById('stage-penalty').classList.remove('hidden');
-      grid.classList.add('fade-in');
-      gridZero.classList.add('fade-in');
-      currentChapter = null;
-      notifyStageView();
+      if (!popInTabState('stage-chapter')) closeStageChapter();
+    });
+    document.getElementById('stage-part-back').addEventListener('click', () => {
+      if (!popInTabState('stage-part')) closeStagePart();
+    });
+    window.addEventListener('popstate', ev => {
+      if (currentTabName() !== 'stage') return;
+      const step = ev.state && ev.state.mmrStep;
+      if (step === 'stage-chapter') return;
+      if (currentChapter !== null) closeStageChapter();
+      else if (currentPart !== null && step !== 'stage-part') closeStagePart();
     });
 
     // 노말/하드 전환 (패널티 계산 구역에도 같은 모양 단추가 있어서 상세 머리 줄 것만)
