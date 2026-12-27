@@ -10,19 +10,19 @@
   ],
   "픽업_기록": [
    "pickup.json",
-   "99cfcf3b5107"
+   "be60cde94428"
   ],
   "유니크_코스튬": [
    "costume.json",
-   "e004f72ed30f"
+   "efb7777eae5c"
   ],
   "캐릭터_도감": [
    "codex.json",
-   "ba66b0489aed"
+   "9c98d9049df6"
   ],
   "IMG_니케": [
    "img-nikke.json",
-   "71f39ded107f"
+   "405130f25161"
   ],
   "IMG_아이콘": [
    "img-icon.json",
@@ -38,7 +38,7 @@
   ],
   "메인_이벤트": [
    "main-event.json",
-   "d67177d84ba4"
+   "576e8ca2492d"
   ],
   "스테이지_정보": [
    "stage.json",
@@ -53,5 +53,5 @@
    "fa6e3ff911bc"
   ]
  },
- "baked": "2026-12-15T07:01:26Z"
+ "baked": "2026-12-27T10:30:55Z"
 }
