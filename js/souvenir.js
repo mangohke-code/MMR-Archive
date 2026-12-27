@@ -189,6 +189,13 @@
     });
 
     const img = document.getElementById('souvenir-detail-img');
+    const imgWrap = document.getElementById('souvenir-detail-img-wrap');
+    imgWrap.classList.remove('is-missing');
+    img.onerror = () => {   // 주소는 있는데 파일이 없으면 문구로
+      if (!img.getAttribute('src')) return;
+      img.style.display = 'none';
+      imgWrap.classList.add('is-missing');
+    };
     img.src = item['이미지'] || '';
     img.style.display = item['이미지'] ? 'block' : 'none';
 

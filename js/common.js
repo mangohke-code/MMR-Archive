@@ -288,6 +288,24 @@ function disposeSpinePlayer(player) {
   } catch (e) {}
 }
 
+// ===== 주소는 있는데 파일이 없는 이미지는 문구로 (사용자 요청, 2026-12-27) =====
+// 표에 이미지 주소를 먼저 적어 두고 파일은 나중에 올리는 일이 있다. 그동안 깨진 그림 표시 대신 '이미지 준비 중'을 띄운다.
+// error 는 위로 올라오지 않아서 내려가는 단계(capture)에서 한 번에 받는다. 새 카드를 만들 때 따로 할 일은 없고,
+// 그림이 칸을 통째로 채우는 곳이면 아래 목록에 넣는다. 글자 옆 작은 아이콘은 넣지 않는다.
+const IMG_MISSING_BOXES = '.costume-portrait-img, .group-nikke-portrait, .nikke-img, .codex-card-portrait, .variation-portrait, '
+  + '.souvenir-strip-img, .soloraid-item-img, .predict-cand-img, .gp-img, .gf-img, .event-card, .pickup-card';
+document.addEventListener('error', ev => {
+  const img = ev.target;
+  if (!(img instanceof HTMLImageElement) || !img.getAttribute('src')) return;
+  // 솔로 레이드 작은 그림은 원본으로 한 번 더 시도한다. 그것까지 실패했을 때만 바꾼다
+  if (img.dataset.full && img.getAttribute('src') !== img.dataset.full) return;
+  if (!img.parentElement || !img.parentElement.matches(IMG_MISSING_BOXES)) return;
+  const note = document.createElement('span');
+  note.className = `${img.className} img-missing`.trim();
+  note.innerHTML = '<span>이미지<br>준비 중</span>';
+  img.replaceWith(note);
+}, true);
+
 // ===== 보고 있지 않으면 그리지 않기 (사용자 지적, 2026-11-09) =====
 // 사이트 창이 화면에 떠 있기만 해도 다른 창의 유튜브 · 치지직이 버퍼링에 걸렸다.
 // 실측(앱 안 브라우저, 144Hz, 다른 창을 보는 상태): 메인 페이지 '진행 중' 점 애니메이션만으로 GPU 0.3% → 4~8%,
