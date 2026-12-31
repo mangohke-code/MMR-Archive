@@ -2,7 +2,9 @@
   // 파일 이름, 요소 id·클래스, Supabase 표 이름(캐릭터_도감), 아래 저장 키까지 전부
   // 따라갔다. 저장 키를 갈면 저장해 둔 스토리 진행도가 없는 셈이 되어 설문 화면부터
   // 다시 봐야 하는데, 고르는 데 십 초면 되는 것이라 이름을 맞추는 쪽을 골랐다.
-  const SURVEY_STORAGE_KEY = 'nikke_codex_survey';
+  // 2027-01-01 모든 방문자의 선택을 한 번 초기화하려고 이름을 바꿨다. 예전 저장값은 지운다.
+  const SURVEY_STORAGE_KEY = 'nikke_codex_survey_v2';
+  try { localStorage.removeItem('nikke_codex_survey'); } catch(e) {}
   // 중국 서버 한정은 여기 넣지 않는다 — 목록에 없는 소속(앞으로 새로 생기는 것)이
   // 그 위에 붙어야 하므로 렌더링할 때 항상 맨 끝으로 따로 밀어 넣는다.
   const AFFILIATION_ORDER = ['엘리시온', '미실리스', '테트라', '필그림', '소속 불명', '중앙 정부'];
