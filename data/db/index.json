@@ -14,11 +14,11 @@
   ],
   "유니크_코스튬": [
    "costume.json",
-   "976906d38fed"
+   "0f1a589f3397"
   ],
   "캐릭터_도감": [
    "codex.json",
-   "9c98d9049df6"
+   "a00fe8bf0205"
   ],
   "IMG_니케": [
    "img-nikke.json",
@@ -34,7 +34,7 @@
   ],
   "메인_업데이트": [
    "main-update.json",
-   "8612af796022"
+   "2efad8562827"
   ],
   "메인_이벤트": [
    "main-event.json",
@@ -46,12 +46,12 @@
   ],
   "기념품": [
    "souvenir.json",
-   "3ea91377cac9"
+   "cc0406ef7934"
   ],
   "솔로_레이드": [
    "soloraid.json",
    "fa6e3ff911bc"
   ]
  },
- "baked": "2026-12-28T20:46:50Z"
+ "baked": "2026-12-31T12:10:44Z"
 }
