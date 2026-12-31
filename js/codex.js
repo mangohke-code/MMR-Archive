@@ -944,17 +944,10 @@
     Object.entries(surveyState.dynamic).forEach(([key, set]) => {
       dynamicData[key] = [...set];
     });
-    const allDynamic = {};
-    Object.entries(surveyItems.dynamic).forEach(([key, items]) => {
-      allDynamic[key] = items.map(i => i.label);
-    });
     const data = {
       main: [...surveyState.main],
       side: [...surveyState.side],
       dynamic: dynamicData,
-      // 다음에 열었을 때 "그때 전부 골랐었나"를 알기 위한 그 시점의 선택지 목록
-      allSide: surveyItems.side.map(i => i.label),
-      allDynamic: allDynamic,
     };
     try { localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
   }
@@ -977,17 +970,10 @@
         surveyItems.main.forEach(i => { if (i.num <= maxSeen) surveyState.main.add(i.label); });
       }
 
-      // 이벤트·사이드 스토리는 순서가 없어서 같은 방법을 못 쓴다. 대신 저장할 때 그때의
-      // 선택지 목록을 같이 남겨 두고, 그때 전부 고른 상태였다면 새로 생긴 것도 고른 것으로
-      // 본다("전체 선택" 해 둔 사람이 새 이벤트 때문에 캐릭터를 놓치지 않게).
-      const allWasChecked = (savedList, savedAll) =>
-        Array.isArray(savedAll) && savedAll.length > 0 && savedAll.length === (savedList || []).length;
-
+      // 이벤트·사이드 스토리는 직접 고른 것만 되살린다. 전부 골라 둔 분류라도 나중에 추가된
+      // 것은 고르지 않은 상태로 둔다 — 아직 안 본 새 이벤트의 캐릭터가 바로 보이면 안 된다.
       const validSide = new Set(surveyItems.side.map(i => i.label));
       (data.side || []).forEach(v => { if (validSide.has(v)) surveyState.side.add(v); });
-      if (allWasChecked(data.side, data.allSide)) {
-        surveyItems.side.forEach(i => surveyState.side.add(i.label));
-      }
 
       // 예전 버전(anniv/newyear 고정 키) 저장값과의 호환은 신경쓰지 않는다 — 유효하지 않은
       // 라벨은 아래에서 자연히 걸러진다.
@@ -997,10 +983,6 @@
         const validSet = new Set(items.map(i => i.label));
         if (!surveyState.dynamic[key]) surveyState.dynamic[key] = new Set();
         values.forEach(v => { if (validSet.has(v)) surveyState.dynamic[key].add(v); });
-        const savedAll = (data.allDynamic || {})[key];
-        if (Array.isArray(savedAll) && savedAll.length > 0 && savedAll.length === values.length) {
-          items.forEach(i => surveyState.dynamic[key].add(i.label));
-        }
       });
     } catch(e) {}
   }
